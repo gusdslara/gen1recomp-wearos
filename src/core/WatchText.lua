@@ -125,6 +125,74 @@ local T = {
     fr = "Recherche de .gba sur la montre", de = "Suche .gba auf der Uhr", it = "Cerco .gba sull'orologio",
     ru = "Ищу .gba на часах",
   },
+  -- watch network (LocalOnlyHotspot) and the phone app, RomInbox.java
+  netStarting = {
+    pt = "Abrindo a rede do relógio...", es = "Abriendo la red del reloj...",
+    en = "Opening the watch network...", fr = "Ouverture du réseau de la montre...",
+    de = "Uhr-Netz wird geöffnet...", it = "Apertura rete dell'orologio...",
+    ru = "Открываю сеть часов...",
+  },
+  netStep1 = {
+    pt = "1. Entre neste Wi-Fi", es = "1. Únete a este Wi-Fi", en = "1. Join this Wi-Fi",
+    fr = "1. Rejoignez ce Wi-Fi", de = "1. Mit diesem WLAN verbinden",
+    it = "1. Collegati a questo Wi-Fi", ru = "1. Подключитесь к этой Wi-Fi",
+  },
+  netStep2 = {
+    pt = "2. Abra a página", es = "2. Abre la página", en = "2. Open the page",
+    fr = "2. Ouvrez la page", de = "2. Seite öffnen", it = "2. Apri la pagina",
+    ru = "2. Откройте страницу",
+  },
+  netTapNext = {
+    pt = "Toque: passo 2", es = "Toca: paso 2", en = "Tap: step 2",
+    fr = "Touchez : étape 2", de = "Tippen: Schritt 2", it = "Tocca: passo 2",
+    ru = "Нажмите: шаг 2",
+  },
+  netTapBack = {
+    pt = "Toque: voltar ao passo 1", es = "Toca: volver al paso 1", en = "Tap: back to step 1",
+    fr = "Touchez : retour à l'étape 1", de = "Tippen: zurück zu Schritt 1",
+    it = "Tocca: torna al passo 1", ru = "Нажмите: назад к шагу 1",
+  },
+  netHoldOff = {
+    pt = "Segure: desligar", es = "Mantén: apagar", en = "Hold: turn off",
+    fr = "Maintenez : éteindre", de = "Halten: ausschalten", it = "Tieni premuto: spegni",
+    ru = "Удерживайте: выключить",
+  },
+  netWaitIp = {
+    pt = "Esperando o endereço...", es = "Esperando la dirección...", en = "Waiting for the address...",
+    fr = "Attente de l'adresse...", de = "Warte auf die Adresse...", it = "In attesa dell'indirizzo...",
+    ru = "Жду адрес...",
+  },
+  netFail = {
+    pt = "Sem rede própria aqui.", es = "Aquí no hay red propia.", en = "No own network here.",
+    fr = "Pas de réseau propre ici.", de = "Hier kein eigenes Netz.", it = "Nessuna rete propria qui.",
+    ru = "Здесь нет своей сети.",
+  },
+  netFail2 = {
+    pt = "Use o app do celular ou o hotspot dele.", es = "Usa la app del móvil o su hotspot.",
+    en = "Use the phone app or your phone's hotspot.", fr = "Utilisez l'app ou le partage du téléphone.",
+    de = "Nimm die Handy-App oder den Handy-Hotspot.", it = "Usa l'app o l'hotspot del telefono.",
+    ru = "Используйте приложение или точку доступа телефона.",
+  },
+  tipPhoneApp = {
+    pt = "Ou use o app do celular (Bluetooth)", es = "O usa la app del móvil (Bluetooth)",
+    en = "Or use the phone app (Bluetooth)", fr = "Ou l'app du téléphone (Bluetooth)",
+    de = "Oder die Handy-App (Bluetooth)", it = "Oppure l'app del telefono (Bluetooth)",
+    ru = "Или приложение на телефоне (Bluetooth)",
+  },
+  tipHoldNet = {
+    pt = "Sem roteador? Segure: rede do relógio", es = "¿Sin router? Mantén: red del reloj",
+    en = "No router? Hold: watch network", fr = "Sans routeur ? Maintenez : réseau montre",
+    de = "Kein Router? Halten: Uhr-Netz", it = "Niente router? Tieni: rete orologio",
+    ru = "Нет роутера? Удерживайте: сеть часов",
+  },
+  viaBt = {
+    pt = "Via Bluetooth", es = "Por Bluetooth", en = "Over Bluetooth",
+    fr = "Par Bluetooth", de = "Über Bluetooth", it = "Via Bluetooth", ru = "По Bluetooth",
+  },
+  viaWifi = {
+    pt = "Via Wi-Fi", es = "Por Wi-Fi", en = "Over Wi-Fi",
+    fr = "Par Wi-Fi", de = "Über WLAN", it = "Via Wi-Fi", ru = "По Wi-Fi",
+  },
   preparingLang = {
     pt = "Preparando o idioma", es = "Preparando el idioma", en = "Preparing language",
     fr = "Préparation de la langue", de = "Sprache wird vorbereitet", ru = "Подготовка языка",

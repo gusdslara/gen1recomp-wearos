@@ -1001,8 +1001,8 @@ function love.load(args)
     -- FireRed ROM is on the watch (src/core/WatchTranslate.lua)
     pcall(function() require("src.core.WatchTranslate").start(version) end)
     if not RomImporter.isReady(version) then
-      -- first run: import the bundled ROM (dev) or wait for one to be copied
-      -- into the save folder (release) on a round screen, then boot
+      -- first run: wait on a round screen for the player's ROM (Wi-Fi page,
+      -- watch network, phone app, storage or adb push), import it, then boot
       Importer = require("src.core.WatchBoot").start(RomImporter,
         function(v)
           Importer = nil

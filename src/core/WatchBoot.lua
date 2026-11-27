@@ -1,24 +1,25 @@
 -- Wear OS boot: open like a native game, never through the desktop launcher.
 --
--- When the private game data has not been generated yet:
---   * development builds (`gradlew :wear:assembleDebug`) carry the ROM inside
---     game.love under devrom/ (any .gba in mobile/android/wear/dev-rom/) and
---     import it straight away;
---   * otherwise a round "send the ROM" screen waits for it, and the ROM can
---     arrive three ways, all picked up on their own:
---       - over Wi-Fi: the watch shows a URL and its QR code; a phone or PC on
---         the same network (or a phone sharing its hotspot) opens it, picks
---         the .gba and sends it;
---       - from anywhere in the watch's storage (Download/, ...), once "All
---         files access" is allowed (a tap on the screen opens that setting);
---       - adb push into the save folder.
---     The Wi-Fi server and the storage search are Android code
---     (mobile/android/wear/src/main/java/.../RomInbox.java); this side tells
---     it when a ROM is wanted and draws what it reports (inbox files below).
---     A ROM that lands in the save folder is imported; the copy is deleted
---     after a successful import.
--- Either way a round progress screen runs during the import and the game
--- boots as soon as it finishes; later launches go straight into the game.
+-- No build carries a ROM (debug included).  When the private game data has
+-- not been generated yet, a round "send the ROM" screen waits for the
+-- player's own ROM, which can arrive several ways, all picked up on their own:
+--   - over Wi-Fi: the watch shows a URL and its QR code; a phone or PC on
+--     the same network (or a phone sharing its hotspot) opens it, picks the
+--     .gba and sends it;
+--   - over the watch's own network, where there is no router: a long press
+--     opens it; step 1 shows the QR that joins it, a tap shows step 2, the
+--     page's QR;
+--   - over Bluetooth, from the companion phone app (mobile/android/companion);
+--   - from anywhere in the watch's storage (Download/, ...), once "All files
+--     access" is allowed (a tap on the screen opens that setting);
+--   - adb push into the save folder.
+-- The Wi-Fi server, watch network, Bluetooth link and storage search are
+-- Android code (mobile/android/wear/src/main/java/.../RomInbox.java); this
+-- side tells it when a ROM is wanted and draws what it reports (inbox files
+-- below).  A ROM that lands in the save folder is imported; the copy is
+-- deleted after a successful import.
+-- A round progress screen runs during the import and the game boots as soon
+-- as it finishes; later launches go straight into the game.
 -- Closing the game on the watch exits the app (main.lua / WearGameActivity).
 
 local Watch = require("src.core.Watch")
@@ -26,26 +27,13 @@ local WatchText = require("src.core.WatchText")
 
 local WatchBoot = {}
 
-WatchBoot.BUNDLED_DIR = "devrom"
 WatchBoot.POLL_SECONDS = 1.5
 WatchBoot.INBOX_SECONDS = 0.4
+-- a press this long on the waiting screen toggles the watch's own network
+WatchBoot.LONG_PRESS = 0.7
+-- how long the "no own network here" note stays up
+WatchBoot.NET_FAIL_SECONDS = 8
 local ROM_BYTES = 16 * 1024 * 1024
-
-function WatchBoot.bundledRom()
-  local fs = love and love.filesystem
-  if not (fs and fs.getDirectoryItems and fs.getInfo) then return nil end
-  local okInfo, info = pcall(fs.getInfo, WatchBoot.BUNDLED_DIR, "directory")
-  if not okInfo or not info then return nil end
-  local okList, items = pcall(fs.getDirectoryItems, WatchBoot.BUNDLED_DIR)
-  if not okList or type(items) ~= "table" then return nil end
-  table.sort(items)
-  for _, name in ipairs(items) do
-    if name:lower():match("%.gba$") then
-      return WatchBoot.BUNDLED_DIR .. "/" .. name
-    end
-  end
-  return nil
-end
 
 -- A .gba of the right size sitting at the save-directory root that has not
 -- been tried in its current state.  Only names and sizes are looked at here;
@@ -86,11 +74,21 @@ end
 
 ------------------------------------------------------------------ inbox --
 -- Two small files in the app's external files folder (POKEPORT_ROM_INBOX,
--- set by WearGameActivity): rom_inbox_ctl.txt is written here, and
--- rom_inbox_status.txt by RomInbox.java ("key=value" lines: state, wifi,
--- url, qrsize, qr, progress, msg, perm).
+-- set by WearGameActivity): rom_inbox_ctl.txt is written here (want, done,
+-- save, perm, hotspot), and rom_inbox_status.txt by RomInbox.java
+-- ("key=value" lines: state, wifi, url, qrsize, qr, progress, via, msg, perm,
+-- hotspot = off|starting|on, hsfails, and while the watch network is up:
+-- ssid, jqrsize, jqr = the QR that joins it).
 
-local inbox = { status = nil, ctl = nil, perm = 0, done = false }
+local inbox = {
+  status = nil, ctl = nil, perm = 0, done = false,
+  hotspot = false,  -- the player asked for the watch's own network
+  hsOn = false,     -- it came up since that request
+  hsFails = nil,    -- failure count last seen (Java counts them)
+  step = 1,         -- watch network screen: 1 = join QR, 2 = page QR
+  failUntil = 0,    -- "no own network here" note shown until then
+  pressId = nil, pressAt = nil, pressFired = false,
+}
 WatchBoot.inbox = inbox
 
 local function inboxDir()
@@ -123,6 +121,9 @@ local function writeCtl(imp)
     "done=" .. (inbox.done and "1" or "0"),
     "save=" .. save,
     "perm=" .. inbox.perm,
+    -- kept on while a ROM imports: the same send may still carry the
+    -- language ROMs (RomInbox keeps serving for a while after a file)
+    "hotspot=" .. ((inbox.hotspot and not inbox.done) and "1" or "0"),
     "",
   }, "\n")
   if text ~= inbox.ctl and writeFile(dir .. "/rom_inbox_ctl.txt", text) then
@@ -145,15 +146,79 @@ local function readStatus()
     if k then st[k] = v end
   end
   inbox.status = st
+  WatchBoot.syncHotspot(st, love.timer and love.timer.getTime() or 0)
 end
 
--- A tap on the waiting screen asks Android for "All files access", which the
+-- Follows the watch network's state: drops the request when Android reports
+-- a failure (and shows a note) or when the network went away on its own.
+function WatchBoot.syncHotspot(st, now)
+  local fails = tonumber(st.hsfails) or 0
+  if inbox.hsFails == nil then inbox.hsFails = fails end
+  if fails > inbox.hsFails then
+    inbox.hsFails = fails
+    if inbox.hotspot then
+      inbox.hotspot = false
+      inbox.hsOn = false
+      inbox.failUntil = (now or 0) + WatchBoot.NET_FAIL_SECONDS
+    end
+  end
+  if st.hotspot == "on" then
+    if not inbox.hsOn then inbox.step = 1 end
+    inbox.hsOn = true
+  elseif inbox.hsOn and st.hotspot == "off" then
+    inbox.hsOn = false
+    inbox.hotspot = false
+  end
+end
+
+-- Long press: the watch's own Wi-Fi network on/off (for places with no
+-- router at all).  Only on the Android waiting screen.
+function WatchBoot.toggleHotspot(imp)
+  if imp.workState == "working" or imp.workState == "complete" or not inbox.status then return end
+  inbox.hotspot = not inbox.hotspot
+  inbox.hsOn = false
+  inbox.step = 1
+  inbox.failUntil = 0
+  writeCtl(imp)
+end
+
+-- A tap on the waiting screen: with the watch network up it flips between
+-- its two steps; otherwise it asks Android for "All files access", which the
 -- storage search needs on Wear OS 4+ to see other apps' files.
 local function onTap(imp)
   local st = inbox.status
-  if imp.workState == "working" or not st or st.perm ~= "0" then return end
+  if imp.workState == "working" or not st then return end
+  if inbox.hotspot and st.hotspot == "on" then
+    inbox.step = (inbox.step == 1) and 2 or 1
+    return
+  end
+  if st.perm ~= "0" then return end
   inbox.perm = inbox.perm + 1
   writeCtl(imp)
+end
+WatchBoot._onTap = onTap
+
+local function pressStart(id)
+  if inbox.pressAt then return end -- a second finger: ignored
+  inbox.pressId = id
+  inbox.pressAt = love.timer.getTime()
+  inbox.pressFired = false
+end
+
+local function pressEnd(imp, id)
+  if not inbox.pressAt or inbox.pressId ~= id then return end
+  inbox.pressAt = nil
+  inbox.pressId = nil
+  if not inbox.pressFired then onTap(imp) end
+end
+
+-- Fires the long press while the finger is still down.
+local function pressUpdate(imp)
+  if inbox.pressAt and not inbox.pressFired
+      and love.timer.getTime() - inbox.pressAt >= WatchBoot.LONG_PRESS then
+    inbox.pressFired = true
+    WatchBoot.toggleHotspot(imp)
+  end
 end
 
 ------------------------------------------------------------------ start --
@@ -180,11 +245,14 @@ function WatchBoot.start(RomImporter, onDone)
       "filedropped", "focus" }) do
     imp[name] = swallow
   end
-  imp.touchpressed = function(self) onTap(self) end
-  imp.mousepressed = function(self, _, _, _, isTouch) if not isTouch then onTap(self) end end
+  imp.touchpressed = function(_, id) pressStart(id) end
+  imp.touchreleased = function(self, id) pressEnd(self, id) end
+  imp.mousepressed = function(_, _, _, _, isTouch) if not isTouch then pressStart("mouse") end end
+  imp.mousereleased = function(self, _, _, _, isTouch) if not isTouch then pressEnd(self, "mouse") end end
   imp._watchPoll = 0
   imp._watchInbox = 0
   imp.update = function(self, dt)
+    pressUpdate(self)
     self._watchInbox = (self._watchInbox or 0) - (dt or 0)
     if self._watchInbox <= 0 then
       self._watchInbox = WatchBoot.INBOX_SECONDS
@@ -202,17 +270,6 @@ function WatchBoot.start(RomImporter, onDone)
   end
 
   -- RomImporter.new already starts on a ROM it finds in the save folder.
-  if imp.workState ~= "working" then
-    local bundled = WatchBoot.bundledRom()
-    if bundled then
-      local ok, data = pcall(love.filesystem.read, bundled)
-      if ok and type(data) == "string" and #data > 0 then
-        print("[watch] importing bundled ROM " .. bundled)
-        -- keeps its "/", so the importer never tries to delete it
-        imp:startData(data, bundled)
-      end
-    end
-  end
   if imp.workState ~= "working" then startFromSaveDir(imp) end
   writeCtl(imp)
   return imp
@@ -288,8 +345,47 @@ local function drawQr(G, st, cx, top, side)
   return true
 end
 
+local function spinner(G, cx, y, r, lw, accent, t)
+  local a = t * 4
+  G.setLineWidth(math.max(3, lw * 0.6))
+  G.setColor(accent[1], accent[2], accent[3], 1)
+  G.arc("line", "open", cx, y, r, a, a + 1.4, 20)
+end
+
+-- The watch's own network: starting, step 1 (join QR) or step 2 (page QR).
+local function drawWatchNet(G, st, cx, cy, R, big, small, lw, accent, t)
+  local both = { big, small }
+  if st.hotspot ~= "on" or not inbox.hsOn then
+    line(G, both, WatchText.t("sendRom"), cx, cy, R, cy - R * 0.79, WHITE)
+    spinner(G, cx, cy - R * 0.36, R * 0.13, lw, accent, t)
+    line(G, both, WatchText.t("netStarting"), cx, cy, R, cy - R * 0.11, DIM)
+    line(G, both, WatchText.t("netHoldOff"), cx, cy, R, cy + R * 0.66, FAINT)
+    return
+  end
+  if inbox.step == 2 then
+    line(G, both, WatchText.t("netStep2"), cx, cy, R, cy - R * 0.79, WHITE)
+    if st.url and drawQr(G, st, cx, cy - R * 0.67, R * 0.88) then
+      line(G, both, st.url, cx, cy, R, cy + R * 0.34, WHITE)
+    else
+      spinner(G, cx, cy - R * 0.30, R * 0.13, lw, accent, t)
+      line(G, both, WatchText.t("netWaitIp"), cx, cy, R, cy - R * 0.05, DIM)
+    end
+    line(G, both, WatchText.t("netTapBack"), cx, cy, R, cy + R * 0.50, accent)
+  else
+    line(G, both, WatchText.t("netStep1"), cx, cy, R, cy - R * 0.79, WHITE)
+    drawQr(G, { qrsize = st.jqrsize, qr = st.jqr }, cx, cy - R * 0.67, R * 0.88)
+    if st.ssid and st.ssid ~= "" then
+      line(G, both, st.ssid, cx, cy, R, cy + R * 0.34, WHITE)
+    end
+    line(G, both, WatchText.t("netTapNext"), cx, cy, R, cy + R * 0.50, accent)
+  end
+  line(G, { small }, WatchText.t("netHoldOff"), cx, cy, R, cy + R * 0.66, FAINT)
+end
+
 -- The waiting screen when the Android side reports: URL + QR, Wi-Fi coming
--- up, no Wi-Fi, a transfer in progress, and what happened to the last file.
+-- up, no Wi-Fi, the watch network, a transfer in progress, and what happened
+-- to the last file.  Short tips rotate under the QR: the phone app
+-- (Bluetooth) and the long press for the watch network.
 local function drawInbox(G, imp, st, cx, cy, R, big, small, lw, accent, t)
   local both = { big, small }
   local title = imp.workState == "error" and "romRefused" or "sendRom"
@@ -303,7 +399,14 @@ local function drawInbox(G, imp, st, cx, cy, R, big, small, lw, accent, t)
     G.arc("line", "open", cx, cy, R - lw, -math.pi / 2, -math.pi / 2 + (p / 100) * 2 * math.pi, 64)
     line(G, both, WatchText.t("receiving"), cx, cy, R, cy - R * 0.18, WHITE)
     line(G, { big }, ("%d%%"):format(p), cx, cy, R, cy + R * 0.12, WHITE)
+    if st.via == "bt" or st.via == "wifi" then
+      line(G, both, WatchText.t(st.via == "bt" and "viaBt" or "viaWifi"), cx, cy, R, cy + R * 0.40, DIM)
+    end
     return
+  end
+
+  if inbox.hotspot then
+    return drawWatchNet(G, st, cx, cy, R, big, small, lw, accent, t)
   end
 
   line(G, both, WatchText.t(title), cx, cy, R, cy - R * 0.79, WHITE)
@@ -311,29 +414,44 @@ local function drawInbox(G, imp, st, cx, cy, R, big, small, lw, accent, t)
   if st.msg and st.msg ~= "" then
     note, noteColor = st.msg, (state == "accepted") and GOOD or BAD
   end
+  local netFail = t < (inbox.failUntil or 0)
+  if netFail then note, noteColor = WatchText.t("netFail"), BAD end
+  local tips = { "tipPhoneApp", "tipHoldNet" }
+  local tip = WatchText.t(tips[math.floor(t / 3.5) % #tips + 1])
 
-  if st.url and drawQr(G, st, cx, cy - R * 0.67, R * 0.88) then
+  local qrShown = st.url and drawQr(G, st, cx, cy - R * 0.67, R * 0.88)
+  if qrShown then
     line(G, both, st.url, cx, cy, R, cy + R * 0.34, WHITE)
-    line(G, both, note or WatchText.t("scanHint"), cx, cy, R, cy + R * 0.50, noteColor or DIM)
+    if note then
+      line(G, both, note, cx, cy, R, cy + R * 0.50, noteColor)
+    else
+      -- the Wi-Fi hint, then the other routes, in turn
+      local k = math.floor(t / 3.5) % 3
+      local text = k == 0 and WatchText.t("scanHint") or WatchText.t(tips[k])
+      line(G, both, text, cx, cy, R, cy + R * 0.50, DIM)
+    end
   else
     if st.wifi == "none" then
       line(G, both, WatchText.t("noWifi"), cx, cy, R, cy - R * 0.50, BAD)
       line(G, both, WatchText.t("noWifi2"), cx, cy, R, cy - R * 0.33, DIM)
       line(G, both, WatchText.t("noWifi3"), cx, cy, R, cy - R * 0.19, DIM)
     else
-      local a = t * 4
-      G.setLineWidth(math.max(3, lw * 0.6))
-      G.setColor(accent[1], accent[2], accent[3], 1)
-      G.arc("line", "open", cx, cy - R * 0.36, R * 0.13, a, a + 1.4, 20)
+      spinner(G, cx, cy - R * 0.36, R * 0.13, lw, accent, t)
       line(G, both, WatchText.t("wifiOn"), cx, cy, R, cy - R * 0.11, DIM)
     end
     line(G, both, WatchText.t("pushTo"), cx, cy, R, cy + R * 0.04, FAINT)
     local dir = (love.filesystem.getSaveDirectory and love.filesystem.getSaveDirectory()) or ""
     dir = dir:gsub("^/storage/emulated/0", "/sdcard")
     line(G, { small }, dir, cx, cy, R, cy + R * 0.17, DIM)
-    if note then line(G, both, note, cx, cy, R, cy + R * 0.40, noteColor) end
+    if note then line(G, both, note, cx, cy, R, cy + R * 0.38, noteColor) end
+    if not netFail then line(G, both, tip, cx, cy, R, cy + R * 0.52, DIM) end
   end
 
+  if netFail then
+    -- second half of the note, where the storage line usually goes
+    line(G, both, WatchText.t("netFail2"), cx, cy, R, cy + R * (qrShown and 0.66 or 0.52), DIM)
+    if qrShown then return end
+  end
   if st.perm == "0" then
     line(G, both, WatchText.t("tapSearch"), cx, cy, R, cy + R * 0.66, accent)
   elseif st.perm == "1" then

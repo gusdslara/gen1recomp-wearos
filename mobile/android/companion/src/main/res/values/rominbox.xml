@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Per game: edit these three values. -->
+<resources>
+    <string name="app_name">Pokémon FireRed · Enviar ROM</string>
+    <string name="rominbox_game" translatable="false">Pokémon FireRed</string>
+    <color name="rominbox_accent">#E2532F</color>
+    <bool name="rominbox_multi">true</bool>
+</resources>

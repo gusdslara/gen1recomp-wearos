@@ -1,0 +1,42 @@
+// Companion phone app: sends the player's own FireRed ROM (and language ROMs)
+// to the watch over Wi-Fi or Bluetooth (Wear OS Data Layer).
+// applicationId MUST match the watch app's (:wear) and both must be signed
+// with the same key, otherwise the Data Layer will not deliver messages
+// between them.  Generated from the shared RomInbox v2 template
+// (make_companion.py); plugin applied the way the rest of this project does
+// (AGP comes from the root buildscript classpath).
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.wearports.firered.companion'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.wearports.firered'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Same key as :wear's release (the debug key): required by the Data Layer.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-wearable:19.0.0'
+}

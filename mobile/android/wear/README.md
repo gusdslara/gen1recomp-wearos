@@ -16,7 +16,8 @@ Este módulo `:wear` reaproveita a engine Android que já vem no repositório
   survey zoom) e a tela pode apagar sozinha após 60 s sem toque
 - Abre **como um app nativo**: direto no FireRed, sem launcher. Com save já cai no menu
   CONTINUE; sem save, na tela de título (pula a abertura). EXIT no menu fecha o app
-- Build **debug** pode trazer a ROM embutida (pasta `wear/dev-rom/`) e importa sozinho
+- **Envio da ROM sem cabo**: Wi-Fi com QR, rede própria do relógio (sem roteador) ou
+  app do celular por Bluetooth; nenhum build traz ROM
 - **3D de verdade já instalado**: o mod Voxel Diorama (Gen 3) vem embutido
   (`wear/bundled-mods/`). O jogo abre em 2D e o código 3D nem é carregado; dois toques
   com três dedos ligam/desligam o 3D (com tela "Carregando 3D"), tudo na configuração
@@ -68,7 +69,8 @@ na tela por 7 s ao abrir o jogo; qualquer toque fecha.
 5. Clique em **Run**. A primeira compilação é demorada (compila LuaJIT, SDL e LÖVE para cada ABI).
 
 O `game.love` (o jogo em Lua) é empacotado automaticamente pela task
-`packDebugGameLove`/`packReleaseGameLove`, sem precisar de bash nem dos scripts do projeto.
+`packGameLove` (a mesma para debug e release, sem ROM), sem precisar de bash nem dos scripts do
+projeto. A pasta `wear/src/main/assets` não entra no APK.
 
 Também dá pelo terminal, dentro de `mobile\android`:
 
@@ -79,24 +81,34 @@ adb install -r wear\build\outputs\apk\debug\wear-debug.apk
 
 ## A ROM (obrigatória, uma vez)
 
-**Desenvolvimento:** coloque o `.gba` em `mobile/android/wear/dev-rom/` (já está no
-`.gitignore`). Todo build **debug** empacota essa ROM dentro do `game.love`; no primeiro
-start o relógio mostra "Preparando FireRed" com o progresso, importa sozinho e entra no
-jogo. Nada de launcher nem `adb push`. Builds **release** nunca levam a ROM, e
-`gradlew :wear:assembleDebug -PwearNoRom` gera um debug sem ela.
+**Nenhum build leva ROM** (nem o debug): a ROM sempre vem do próprio jogador. O jogo não
+traz nenhum arquivo da Nintendo: ele lê a sua ROM na primeira execução e gera os dados a
+partir dela. É aceita somente **Pokémon FireRed (USA) v1.0**,
+SHA-1 `41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc` (e, opcionalmente, a ROM traduzida do
+idioma do relógio: PT-BR, ES, FR ou IT).
 
-**Sem ROM embutida** (release): o relógio abre numa tela redonda "Envie a ROM" com a pasta
-de destino, fica olhando essa pasta e, assim que o `.gba` chega, mostra "Preparando FireRed",
-importa, apaga a cópia e entra no jogo, igual ao build de dev. Sem launcher.
+Sem a ROM, o relógio abre numa tela redonda "Envie a ROM" e aceita o arquivo por qualquer
+um destes caminhos ao mesmo tempo (`RomInbox.java` + `src/core/WatchBoot.lua`):
 
-O jogo não traz nenhum arquivo da Nintendo: ele lê a sua ROM na primeira execução e
-gera os dados a partir dela. É aceita somente **Pokémon FireRed (USA) v1.0**,
-SHA-1 `41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc`.
-
-O Wear OS não tem seletor de arquivos, então envie a ROM por ADB:
+- **Wi-Fi:** o relógio mostra um endereço e o QR dele. Um celular ou PC na mesma rede (o
+  roteador não precisa ter internet, e o hotspot do celular também serve) abre a página,
+  escolhe o `.gba` e envia.
+- **Rede do relógio (sem roteador):** segure o dedo na tela. O relógio abre a própria rede
+  Wi-Fi (LocalOnlyHotspot); o passo 1 mostra o QR que conecta o celular nela, um toque
+  mostra o passo 2, o QR da página. Segurar de novo desliga. Se o relógio não conseguir
+  abrir a rede, ele avisa: use o app do celular ou o hotspot do celular.
+- **Bluetooth, pelo app do celular:** `mobile/android/companion` (mesmo applicationId,
+  `com.wearports.firered`, e mesma chave). Abra o app no celular pareado, escolha o arquivo
+  (ou use "Compartilhar" num gerenciador de arquivos). Se o celular alcança o endereço do
+  relógio, o app usa Wi-Fi (bem mais rápido); senão vai pelo Bluetooth do Wear OS.
+  ROM traduzida pelo app: deixe o idioma no nome do arquivo (ex.: `firered_ptbr.gba`).
+- **Armazenamento do relógio:** um `.gba` copiado para qualquer pasta (Download/, ...) é
+  achado depois que "Acesso a todos os arquivos" é liberado (um toque na tela abre o ajuste).
+- **ADB** (desenvolvimento), na pasta de arquivos do app:
 
 ```bat
 adb push "FireRed.gba" /sdcard/Android/data/com.wearports.firered/files/save/pokemon-love2d/
+adb push "firered_ptbr.gba" /sdcard/Android/data/com.wearports.firered/files/save/pokemon-love2d/idioma/
 ```
 
 Pode enviar com o app aberto na tela de espera ou fechado. A importação no relógio pode levar
@@ -173,8 +185,9 @@ Arquivos novos:
 - `src/core/WatchText.lua`: idioma pelo locale do relógio, textos do port em 6 idiomas e
   escolha automática do mod de tradução
 - `mobile/android/wear/bundled-mods/`: mods pré-instalados (Voxel Diorama)
-- `src/core/WatchBoot.lua`: primeiro start sem launcher: importa a ROM embutida (debug) ou espera
-  ela chegar na pasta (release), com telas redondas de espera e progresso
+- `src/core/WatchBoot.lua`: primeiro start sem launcher: espera a ROM do jogador (Wi-Fi,
+  rede do relógio, app do celular, armazenamento ou adb), com telas redondas de espera e progresso
+- `mobile/android/companion/`: app de celular que envia a ROM ao relógio (Wi-Fi ou Bluetooth)
 - `mobile/android/wear/`: este módulo (manifest Wear OS standalone, `WearGameActivity`, que
   encerra o processo quando o jogo fecha, para o próximo toque no ícone abrir limpo)
 
@@ -192,7 +205,7 @@ Arquivos existentes (cada trecho marcado com `WEAROS-PATCH`, e nada muda fora do
 - `main.lua`: bezel/coroa passam por `WatchGestures`; no relógio nunca abre o launcher,
   ignora o marcador de "voltar ao launcher", EXIT/fechar encerram o app
 - `conf.lua`: janela 480x480 no modo de teste do PC
-- `mobile/android/settings.gradle`: inclui o módulo `wear`
+- `mobile/android/settings.gradle`: inclui os módulos `wear` e `companion`
 
 ## Limitações conhecidas
 

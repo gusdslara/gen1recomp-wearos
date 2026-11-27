@@ -1,5 +1,8 @@
 # Packs the Lua game into wear/src/main/assets/game.love, preserving the
-# directory layout (src/, data/, assets/, tools/, mods/, devrom/...)
+# directory layout (src/, data/, assets/, tools/, mods/, watchlang/).
+# Never packs a ROM: the player sends it to the watch (see RomInbox.java).
+# Manual/inspection use only: the Gradle build packs its own game.love
+# (task packGameLove) and never packages wear/src/main/assets.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -26,7 +29,8 @@ try {
   foreach ($f in $files) {
     $rel = Rel $f.FullName
     if ($rel -like 'data/generated/*' -or $rel -like 'assets/generated/*' -or
-        $rel -like '*.DS_Store' -or $rel -like '*.psd' -or $rel -like '*/.git/*') { continue }
+        $rel -like '*.DS_Store' -or $rel -like '*.psd' -or $rel -like '*/.git/*' -or
+        $rel -like '*.gba') { continue }
     [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $f.FullName, $rel, 'Optimal')
   }
   # marker read by src/core/Watch.lua
@@ -38,19 +42,11 @@ try {
   if (Test-Path $bundledModsDir) {
     Get-ChildItem $bundledModsDir -Recurse -File | ForEach-Object {
       $relMod = $_.FullName.Substring($bundledModsDir.Length + 1).Replace('\', '/')
-      if ($relMod -notlike '*.DS_Store' -and $relMod -notlike '*/.git/*' -and $_.Name -ne 'README.md') {
+      if ($relMod -notlike '*.DS_Store' -and $relMod -notlike '*/.git/*' -and $_.Name -ne 'README.md' -and
+          $relMod -notlike '*.gba') {
         [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
           $zip, $_.FullName, "mods/$relMod", 'Optimal')
       }
-    }
-  }
-
-  # Pack devrom if present -> devrom/
-  $devRomDir = Join-Path $wearDir 'dev-rom'
-  if (Test-Path $devRomDir) {
-    Get-ChildItem $devRomDir -Filter '*.gba' -File | ForEach-Object {
-      [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-        $zip, $_.FullName, "devrom/$($_.Name)", 'Optimal')
     }
   }
 
@@ -60,15 +56,6 @@ try {
     Get-ChildItem $transDir -Filter 'recipe*.json' -File | ForEach-Object {
       [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
         $zip, $_.FullName, "watchlang/$($_.Name)", 'Optimal')
-    }
-  }
-
-  # Translation ROMs -> idioma/
-  $romSourcesDir = Join-Path $wearDir 'rom-sources'
-  if (Test-Path $romSourcesDir) {
-    Get-ChildItem $romSourcesDir -Filter '*.gba' -File | ForEach-Object {
-      [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-        $zip, $_.FullName, "idioma/$($_.Name)", 'Optimal')
     }
   }
 } finally { $zip.Dispose() }

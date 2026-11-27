@@ -1,10 +1,16 @@
 # ROMs de referência para as traduções (só no seu PC)
 
-Esta pasta **não entra em nenhum build release**. Os builds **debug** empacotam
-as ROMs `firered_ptbr/es/fr/it.gba` no `game.love` (em `idioma/`), para o relógio de
-desenvolvimento já abrir o jogo no idioma dele (`-PwearLangs=pt` leva só o português,
-`-PwearLangs=none` nenhuma). `*.gba` já está no `.gitignore`. A ferramenta de receitas lê daqui e gera só
-tabelas de endereços; nenhum texto das ROMs vai para o app release.
+Esta pasta **não entra em nenhum build** (nem debug, nem release): nenhum APK leva ROM.
+`*.gba` já está no `.gitignore`. A ferramenta de receitas lê daqui e gera só tabelas de
+endereços; nenhum texto das ROMs vai para o app.
+
+Para ver o jogo no idioma do relógio de desenvolvimento, mande a ROM do idioma como um
+jogador faria (tela "Envie a ROM" ou app do celular; o nome do arquivo indica o idioma) ou
+com `adb push` para a pasta `idioma/` do save:
+
+```bat
+adb push firered_ptbr.gba /sdcard/Android/data/com.wearports.firered/files/save/pokemon-love2d/idioma/
+```
 
 | Arquivo | ROM | Código no cabeçalho |
 | --- | --- | --- |
@@ -15,5 +21,6 @@ tabelas de endereços; nenhum texto das ROMs vai para o app release.
 | `firered_ptbr.gba` + o patch (`.ips`/`.ups`) | a ROM USA 1.0 com um patch de tradução PT-BR aplicado | BPRE |
 | `firered_ru.gba` + o patch *(opcional)* | a ROM USA 1.0 com um patch de tradução russo aplicado | BPRE |
 
-A ROM americana (Pokemon - FireRed Version (USA), 1.0) já está em `../dev-rom/`.
+A ferramenta também usa a ROM americana (Pokemon - FireRed Version (USA), 1.0); deixe-a onde
+o `spike.py` procura (topo do arquivo).
 Para os patches de fãs, deixe junto um `.txt` com o nome do grupo e a versão do patch.

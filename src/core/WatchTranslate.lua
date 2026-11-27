@@ -19,8 +19,9 @@
 -- its own letters (the Brazilian patch draws ã/õ where the US font has ä/ö),
 -- so its text only reads right with its own font.
 --
--- Language ROM: <save folder>/idioma/<file>, or game.love idioma/<file> in a
--- debug build (mobile/android/wear/build.gradle packs rom-sources/ there).
+-- Language ROM: <save folder>/idioma/<file>, sent by the player like the game
+-- ROM (RomInbox.java places it there) or pushed with adb.  No build carries
+-- one.
 
 local Watch = require("src.core.Watch")
 local WatchText = require("src.core.WatchText")
@@ -29,7 +30,7 @@ local WT = {}
 
 WT.FORMAT = 1
 WT.RECIPE_DIR = "watchlang"            -- game.love, every build
-WT.ROM_DIR = "idioma"                  -- save folder (adb push) or game.love (debug)
+WT.ROM_DIR = "idioma"                  -- save folder (sent from the phone, or adb push)
 WT.CACHE_DIR = "watchlang-cache"       -- save folder
 WT.TEXT_MAX = 1024
 
