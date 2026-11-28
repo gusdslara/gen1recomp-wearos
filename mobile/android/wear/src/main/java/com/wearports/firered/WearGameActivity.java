@@ -67,14 +67,16 @@ public class WearGameActivity extends GameActivity {
             viewportFile = null;
         }
         // Gets the ROM onto the watch while the game waits for it: Wi-Fi
-        // upload page with a QR code, and a search of the watch's storage.
-        // Idle (and gone after a few seconds) unless src/core/WatchBoot.lua
-        // asks through the files in this folder.
+        // upload page with a QR code, the watch's own network (no router),
+        // the companion phone app over Bluetooth, and a search of the
+        // watch's storage.  Idle (and gone after a few seconds) unless
+        // src/shell/WatchInbox.lua asks through the files in this folder.
         try {
             File dir = getExternalFilesDir(null);
             if (dir == null) dir = getFilesDir();
             android.system.Os.setenv("POKEPORT_ROM_INBOX", dir.getAbsolutePath(), true);
-            new RomInbox(this, dir).start();
+            romInbox = new RomInbox(this, dir);
+            romInbox.start();
         } catch (Exception e) {
             // the waiting screen falls back to the adb instructions
         }
@@ -100,6 +102,17 @@ public class WearGameActivity extends GameActivity {
 
     private File viewportFile;
     private String lastViewport;
+    private RomInbox romInbox;
+
+    /** The watch network (RomInbox) asks for its Wi-Fi permission itself. */
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == RomInbox.PERMISSION_REQUEST) {
+            if (romInbox != null) romInbox.onRequestPermissionsResult(requestCode, grantResults);
+            return;
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    }
 
     /** "surfaceX,surfaceY,surfaceW,surfaceH,displayW,displayH" in pixels. */
     private void publishViewport() {

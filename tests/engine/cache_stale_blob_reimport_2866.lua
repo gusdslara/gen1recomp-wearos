@@ -101,8 +101,8 @@ SaveData.openNative = function(p, mode) return realOpen(p, mode or "rb") end
 SaveData.removeNative = function(p) return realRemove(p) end
 io.open, os.remove = ansiOnly(realOpen), ansiOnly(realRemove)
 
-local RomImporter = require("src.import.RomImporter")
-local okClear, clearErr = pcall(RomImporter._removeSaveDirTree, "firered/data/generated")
+local RomImport = require("src.import.RomImport")
+local okClear, clearErr = pcall(RomImport._removeSaveDirTree, "firered/data/generated")
 io.open, os.remove = realOpen, realRemove
 
 check(okClear, "clearing a non-ASCII save dir does not raise: " .. tostring(clearErr))

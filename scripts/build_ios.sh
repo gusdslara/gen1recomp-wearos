@@ -8,6 +8,8 @@
 #   (default)         Simulator Debug (ad-hoc signed)
 #   --device          iphoneos SDK; signing team auto-detected from the
 #                     keychain when DEVELOPMENT_TEAM is not set
+#   --unsigned        iphoneos build with signing disabled -> unsigned .ipa
+#                     for AltStore / Sideloadly / TrollStore (no Apple account)
 #   --install         after a --device build, install the app onto the
 #                     first connected iPhone/iPad (unlock it first)
 #   --release         Release configuration
@@ -62,6 +64,10 @@ LOVE_SOURCE_REPO="https://github.com/love2d/love.git"
 APPLE_DEPENDENCIES_REPO="https://github.com/love2d/love-apple-dependencies.git"
 
 FETCH=false
+# --unsigned: iphoneos build with code signing disabled, packed as an .ipa for
+# sideloading tools (AltStore, Sideloadly, TrollStore) that re-sign it with the
+# user's own Apple ID.  Needs no certificate, so it runs on hosted CI runners.
+UNSIGNED=false
 DEVICE=false
 RELEASE=false
 PACKAGE_ONLY=false
@@ -85,12 +91,13 @@ while [ $# -gt 0 ]; do
     --package-only) PACKAGE_ONLY=true ;;
     --install) INSTALL=true ;;
     --ipa) CREATE_IPA=true ;;
+    --unsigned) UNSIGNED=true; DEVICE=true ;;
     --version) VERSION="$2"; shift ;;
     -h|--help)
       sed -n '2,24p' "$0"
       exit 0
       ;;
-    *) fail "unknown argument: $1 (try --fetch, --device, --release, --version, --install, or --package-only)" ;;
+    *) fail "unknown argument: $1 (try --fetch, --device, --unsigned, --release, --version, --install, or --package-only)" ;;
   esac
   shift
 done
@@ -127,7 +134,7 @@ detect_team() {
     | sed -n 's/.*OU *= *\([A-Z0-9]*\).*/\1/p' \
     | head -1
 }
-if $DEVICE && [ -z "${DEVELOPMENT_TEAM:-}" ]; then
+if $DEVICE && ! $UNSIGNED && [ -z "${DEVELOPMENT_TEAM:-}" ]; then
   DEVELOPMENT_TEAM="$(detect_team || true)"
   if [ -n "$DEVELOPMENT_TEAM" ]; then
     say "signing team auto-detected from keychain: $DEVELOPMENT_TEAM"
@@ -814,7 +821,10 @@ run_xcodebuild() {
     fi
   fi
 
-  if ! $DEVICE; then
+  if $UNSIGNED; then
+    args+=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
+           CODE_SIGN_ENTITLEMENTS= DEVELOPMENT_TEAM=)
+  elif ! $DEVICE; then
     # Simulator: ad-hoc signing (no certificate needed). A plain unsigned
     # build would drop the entitlements file, and HealthKit refuses to run
     # without the com.apple.developer.healthkit entitlement even in the

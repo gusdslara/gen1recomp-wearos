@@ -45,12 +45,10 @@ local OWNED = {
   "src/core/SaveData.lua",
   "src/import/CacheFs.lua",
   "src/import/RomSources.lua",
-  "src/import/RomImporter.lua",
+  "src/import/RomImport.lua",
   "src/core/Printer.lua",
   "src/render/ShaderFX.lua",
   "src/core/TouchSkin.lua",
-  "src/import/LauncherSettings.lua",
-  "src/import/LauncherView.lua",
   "src/import/RomExtractorGen3.lua",
   "src/mods/Loader.lua",
   "src/update/Check.lua",
@@ -80,24 +78,12 @@ local ALLOW = {
   ["src/render/ShaderFX.lua"] = {
     { reason = "shader download zip stays in the save dir", pat = "remove%(DOWNLOAD_ZIP_REL%)", n = 1 },
   },
-  ["src/import/RomImporter.lua"] = {
+  ["src/import/RomImport.lua"] = {
     { reason = STALE_CACHE, pat = "love%.filesystem%.remove%(prefix %.%. CacheContract%.MARKER_PATH%)", n = 2 },
-    { reason = STALE_CACHE, pat = "^%s*love%.filesystem%.remove%(path%)$", n = 4 },
-    { reason = REQUIRED_IMPORT, pat = "love%.filesystem%.remove%(RequiredImports%.receiptPath", n = 3 },
-    { reason = PICKER_TEMP, pat = "love%.filesystem%.remove%(preferred%)", n = 1 },
-    { reason = PICKER_TEMP, pat = "love%.filesystem%.remove%(name%)", n = 1 },
-    { reason = PICKER_TEMP, pat = 'love%.filesystem%.remove%("export_done%.flag"%)', n = 1 },
-    { reason = PICKER_TEMP, pat = 'love%.filesystem%.remove%("pending_export%.sav"%)', n = 1 },
-    { reason = PICKER_TEMP, pat = 'love%.filesystem%.write%("pending_export%.sav"', n = 2 },
-    { reason = PICKER_TEMP, pat = 'love%.filesystem%.remove%("pick_error%.flag"%)', n = 1 },
-    { reason = PICKER_TEMP, pat = 'love%.filesystem%.remove%("pick_error%.txt"%)', n = 1 },
-    { reason = PICKER_TEMP, pat = "love%.filesystem%.remove%(PICK_COMPLETE_FILENAME%)", n = 1 },
-    { reason = PICKER_TEMP, pat = "love%.filesystem%.remove%(importerName%)", n = 1 },
+    { reason = STALE_CACHE, pat = "^%s*love%.filesystem%.remove%(path%)$", n = 1 },
     { reason = PICKER_TEMP, pat = "love%.filesystem%.remove%(displayName%)", n = 1 },
-    { reason = PICKER_TEMP, pat = "love%.filesystem%.remove%(st%.path%)", n = 1 },
-    { reason = PICKER_TEMP, pat = "pcall%(love%.filesystem%.remove, path%)", n = 2 },
-    { reason = PICKER_TEMP, pat = "love%.filesystem%.newFile%(path%)", n = 1 },
   },
+
 }
 
 local allowCounts = {}
@@ -297,22 +283,10 @@ local function run()
     check(pfs.getInfo(uni) == nil, "portable remove deletes the non-ASCII file")
     RomSources.keep("blue", "B")
     RomSources.removeKept(RomSources.keptPath("blue"))
-    local RI = require("src.import.RomImporter")
-    local inst = setmetatable({}, { __index = RI })
-    RI.ensureSavesInboxDir(inst)
-    RI.ensureImportsDir(inst)
-    RI.scanInbox(inst)
-    RI.scanInbox(inst)
   end)
   os.execute, io.popen = realExecute, realPopen
   check(spawnOk, "shell-free portable operations ran" .. (spawnOk and "" or (": " .. tostring(spawnErr))))
-  eq(spawned, 0, "portable mkdir, list, read, write and inbox scans spawn no shell process")
-
-  local RomImporter = require("src.import.RomImporter")
-  check(RomImporter.ensureSavesInboxDir(setmetatable({}, { __index = RomImporter })) == true, "inbox dirs are created in portable mode")
-  check(exists(GAME .. "/imports") or FsIo.isDir(GAME .. "/imports"),
-    "imports/ lands in the game folder")
-  eq(saveDirEntries(), 0, "inbox creation left the OS save directory empty")
+  eq(spawned, 0, "portable mkdir, list, read and write spawn no shell process")
 
   stubLove(OTHER .. "/x.exe", GAME)
   package.loaded["src.import.CacheFs"] = nil

@@ -130,7 +130,7 @@ function love.conf(t)
     -- app's external-files folder, which is readable/writable via USB or a
     -- file manager with no runtime permission, so RomImporter can ask the
     -- player to copy their ROM there instead of needing a native file
-    -- picker (LOVE 11.5 on Android has none -- see src/import/RomImporter.lua).
+    -- picker (LOVE 11.5 on Android has none -- see src/import/RomImport.lua and src/shell/Shell.lua).
     t.externalstorage = osName == "Android"
     -- LOVE 11.x exposes the phone's accelerometer as a 3-axis joystick by
     -- default.  Gravity keeps one axis pinned near +/-1.0 whenever the phone

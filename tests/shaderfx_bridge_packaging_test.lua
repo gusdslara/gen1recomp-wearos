@@ -41,15 +41,18 @@ mustContain(build, 'SHADERFX_BRIDGE_REQUIRED', "build.sh hard-fail switch")
 mustContain(build, '[ "$plat" = "$(shader_bridge_host_plat)" ]', "build.sh host guard")
 
 mustContain(release, "shaderfx-bridge:", "release.yml bridge job")
-for _, plat in ipairs({ "win-x64", "mac", "linux-x64", "linux-arm64", "android" }) do
+-- This fork (gusdslara/gen1recomp-wearos) ships the Wear OS APK instead of
+-- upstream's phone APK; the watch's performance profile has no shader
+-- pipeline, so release.yml builds no Android bridge.  iOS replaces it.
+for _, plat in ipairs({ "win-x64", "mac", "linux-x64", "linux-arm64", "ios" }) do
   mustContain(release, "plat: " .. plat, "release.yml matrix")
 end
 mustContain(bridgeCi, "lipo -create", "scripts/ci/shaderfx_bridge.sh universal macOS bridge")
 mustContain(bridgeCi, "cargo ndk -t arm64-v8a -t armeabi-v7a", "scripts/ci/shaderfx_bridge.sh Android bridge build")
-mustContain(release, "SHADERFX_BRIDGE_ANDROID_DIR", "release.yml stages the Android bridge")
+check(release:find("ndk;25.2.9519653", 1, true) ~= nil, "release.yml Wear OS job installs the pinned NDK")
 
 local requiredIn = select(2, release:gsub('SHADERFX_BRIDGE_REQUIRED: "1"', ""))
-check(requiredIn >= 7,
+check(requiredIn >= 5,
   'release.yml must set SHADERFX_BRIDGE_REQUIRED on every shipping job, found ' .. requiredIn)
 mustContain(release, "librashader_bridge.dll", "release.yml Windows zip assertion")
 

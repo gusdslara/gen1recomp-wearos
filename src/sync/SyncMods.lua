@@ -12,8 +12,10 @@ end
 
 local function defaultDeps()
   return {
+    -- the mod manager was part of the upstream launcher, which this fork
+    -- does not ship (LICENSE.MD term 2): nothing to list or install here
     installed = function()
-      return require("src.mods.LauncherMods").list()
+      return {}
     end,
     indexes = function()
       return require("src.mods.ModIndex").sources()
@@ -31,17 +33,20 @@ local function defaultDeps()
       end
       return nil
     end,
-    install = function(entry)
-      return require("src.mods.LauncherMods").installFromIndex(entry)
+    install = function()
+      return nil, "mod installs are not available in this build"
     end,
     setEnabled = function(id, enabled, version)
-      return require("src.mods.LauncherMods").setEnabled(id, enabled, version)
+      local SaveData = require("src.core.SaveData")
+      local opts = SaveData.loadOptions()
+      SaveData.setModEnabled(opts, id, enabled, version)
+      return SaveData.saveOptions(opts)
     end,
     modOptions = function()
-      return require("src.mods.LauncherMods").modOptions()
+      return {}
     end,
-    setOptions = function(id, values)
-      return require("src.mods.LauncherMods").setModOptions(id, values)
+    setOptions = function()
+      return nil, "mod options are not available in this build"
     end,
   }
 end

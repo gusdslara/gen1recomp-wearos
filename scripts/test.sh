@@ -524,7 +524,7 @@ if [ "$SHOTS" = "1" ]; then
   # src/core/Data.lua has no POKEPORT_DATA_DIR branch -- 21-testing-and-ci
   # §"Engine changes" specifies one, but it is not implemented, so a LOVE
   # process has no way to boot tests/fixture_data.  On a ROM-less checkout
-  # main.lua does not even reach the game: RomImporter.isReady() is false
+  # main.lua does not even reach the game: RomImport.isReady() is false
   # and it opens the importer instead.
   #
   # WITH_SHOTS is opt-in, so asking for a tier that cannot run is an error,

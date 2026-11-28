@@ -22,7 +22,7 @@ android {
         minSdk 30
         targetSdk 36
         versionCode 1
-        versionName "0.1.0-wear"
+        versionName "0.1.0-wear"   // release builds: -PwearVersionName (release-signing.gradle)
         // :love has a 'mode' dimension (normal = file browser, embed = game
         // inside the APK); a watch build always embeds the game.
         missingDimensionStrategy 'mode', 'embed'
@@ -32,9 +32,8 @@ android {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            // Signed with the debug key so `assembleRelease` installs straight
-            // away; swap in your own keystore before publishing anywhere.
-            signingConfig signingConfigs.debug
+            // Signing comes from ../release-signing.gradle (release key when
+            // configured, debug key otherwise).
         }
     }
 
@@ -49,18 +48,16 @@ android {
     }
 }
 
+apply from: '../release-signing.gradle'
+
 // ----------------------------------------------------------------- game.love
 // Same payload as scripts/build_android.sh pack_game_love: the Lua engine,
-// data, art and the ROM-import manifests.  No ROM and no generated ROM data:
-// those come from the player's own FireRed ROM on first launch.
+// data, art and the ROM-import manifests.  No ROM and no generated ROM data,
+// in ANY build type (debug included): the ROM and the language ROMs only
+// ever come from the player, through the watch's "send the ROM" screen
+// (Wi-Fi page, watch network, companion phone app) or adb push into the
+// app's external files folder.
 def extraDir = file('love-extra')
-// Development convenience: debug builds pack any FireRed .gba found in
-// wear/dev-rom/ into game.love as devrom/<name>.gba, and the watch imports it
-// on its own on first launch (src/core/WatchBoot.lua) -- no launcher, no adb
-// push.  Release builds never carry it.  *.gba is git-ignored.
-// `gradlew :wear:assembleDebug -PwearNoRom` builds a debug APK without it.
-def devRomDir = file('dev-rom')
-def packDevRom = !project.hasProperty('wearNoRom')
 // Community mods that ship pre-installed on the watch (every build type):
 // each folder in wear/bundled-mods/ lands in game.love as mods/<folder>/, where
 // the mod loader finds it next to anything installed in the save folder.  A
@@ -70,17 +67,10 @@ def packBundledMods = !project.hasProperty('wearNoMods')
 // Game text in the watch's language (src/core/WatchTranslate.lua).  The
 // translation recipes (addresses only, no text) ship in every build as
 // watchlang/recipe_*.json.  The text itself comes from that language's FireRed
-// ROM: players copy it into the save folder's idioma/ (adb push); debug builds
-// also pack the ROMs of wear/rom-sources/ into game.love as idioma/<name>.gba,
-// so a development watch opens in its own language straight away.
-// `-PwearLangs=pt` (or `pt,es`) packs only those, `-PwearLangs=none` none.
+// ROM, which the player sends to the watch like the game ROM (it lands in the
+// save folder's idioma/).
 def translationToolDir = file('translation-tool')
-def romSourcesDir = file('rom-sources')
-def langRomFiles = [pt: 'firered_ptbr.gba', es: 'firered_es.gba', fr: 'firered_fr.gba', it: 'firered_it.gba']
-def wearLangs = project.findProperty('wearLangs')?.toString()?.trim()
-def langRomNames = (!wearLangs || wearLangs == 'all') ? langRomFiles.values().toList()
-        : (wearLangs == 'none' ? [] : wearLangs.split(',').collect { langRomFiles[it.trim()] }.findAll { it })
-def configureGameLove = { Zip z, boolean withDevRom, boolean withLangRoms ->
+def configureGameLove = { Zip z ->
     z.archiveFileName.set('game.love')
     z.preserveFileTimestamps = false
     z.reproducibleFileOrder = true
@@ -90,6 +80,8 @@ def configureGameLove = { Zip z, boolean withDevRom, boolean withLangRoms ->
         include 'tools/save-editor/**', 'tools/rom_manifest*.json'
         exclude '**/.DS_Store', '**/*.psd', '**/.git/**'
         exclude 'data/generated/**', 'assets/generated/**'
+        // never a ROM, whatever lies around in the tree
+        exclude '**/*.gba', '**/*.GBA'
     }
     // marker read by src/core/Watch.lua
     z.from(extraDir) {
@@ -97,7 +89,7 @@ def configureGameLove = { Zip z, boolean withDevRom, boolean withLangRoms ->
     }
     if (packBundledMods) {
         z.from(bundledModsDir) {
-            exclude '**/.DS_Store', '**/.git/**', 'README.md'
+            exclude '**/.DS_Store', '**/.git/**', 'README.md', '**/*.gba', '**/*.GBA'
             into 'mods'
         }
     }
@@ -105,49 +97,26 @@ def configureGameLove = { Zip z, boolean withDevRom, boolean withLangRoms ->
         include 'recipe_*.json'
         into 'watchlang'
     }
-    if (withLangRoms && !langRomNames.isEmpty()) {
-        z.from(romSourcesDir) {
-            include langRomNames
-            into 'idioma'
-        }
-        z.doFirst {
-            def present = langRomNames.findAll { new File(romSourcesDir, it).exists() }
-            logger.lifecycle("wear: dev build packs language ROMs ${present ? present.join(', ') : '(none found)'}")
-        }
-    }
-    if (withDevRom) {
-        z.from(devRomDir) {
-            include '*.gba', '*.GBA'
-            into 'devrom'
-        }
-        z.doFirst {
-            def roms = devRomDir.listFiles()?.findAll { it.name.toLowerCase().endsWith('.gba') } ?: []
-            if (roms.isEmpty()) {
-                logger.warn("wear: no ROM in ${devRomDir} -- this debug build will " +
-                        "ask for one on the watch (launcher / adb push)")
-            } else {
-                logger.lifecycle("wear: dev build packs ROM ${roms*.name.join(', ')}")
-            }
-        }
-    }
 }
 
-// One packing task per variant (packDebugGameLove, packReleaseGameLove); AGP
-// owns the output folder and merges it into the APK's assets.
-androidComponents {
-    onVariants(selector().all()) { variant ->
-        def taskName = "pack${variant.name.capitalize()}GameLove"
-        def withRom = packDevRom && variant.buildType == 'debug'
-        def packTask = project.tasks.register(taskName, Zip) {
-            configureGameLove(it, withRom, variant.buildType == 'debug')
-        }
-        variant.sources.assets?.addGeneratedSourceDirectory(packTask) { it.destinationDirectory }
-    }
+// One game.love for every variant (no build type carries anything extra).
+// It is the module's only assets folder: wear/src/main/assets is NOT packaged,
+// because a game.love left there by an older pack script may carry ROMs.
+// (The previous androidComponents/addGeneratedSourceDirectory wiring never
+// ran the pack task, so APKs silently shipped that stale file instead.)
+def gameLoveDir = layout.buildDirectory.dir('generated/gamelove/assets')
+def packGameLove = tasks.register('packGameLove', Zip) {
+    configureGameLove(it)
+    destinationDirectory.set(gameLoveDir)
 }
+android.sourceSets.main.assets.srcDirs = [gameLoveDir.get().asFile]
+tasks.named('preBuild') { dependsOn packGameLove }
 
 dependencies {
     implementation project(':love')
     implementation 'androidx.appcompat:appcompat:1.6.1'
     // QR code of the ROM upload URL (RomInbox.java)
     implementation 'com.google.zxing:core:3.5.3'
+    // Bluetooth ROM transfer from the companion phone app (RomLink.java)
+    implementation 'com.google.android.gms:play-services-wearable:19.0.0'
 }

@@ -1,0 +1,94 @@
+-- The fork's own launcher (src/shell): start decision, newest save, credit.
+package.path = "./?.lua;./?/init.lua;" .. package.path
+if not _G.love then _G.love = require("tests.love_stub") end
+
+local T = require("tests.harness")
+local check, eq = T.check, T.eq
+
+local NOW = 1800000000
+local opts = {}
+local active = {}
+local SLOTS = {
+  firered = {
+    { id = "slot1", exists = true, name = "OLD", t = NOW - 86400 * 3 },
+    { id = "slot2", exists = true, name = "NEW", t = NOW - 60 },
+    { id = "slot3", exists = false },
+  },
+}
+package.loaded["src.core.SaveData"] = {
+  loadOptions = function() return opts end,
+  saveOptions = function(o) for k, v in pairs(o) do opts[k] = v end return true end,
+  listSlots = function(v) return SLOTS[v] or {} end,
+  activeSlot = function(v) return active[v] end,
+  setActiveSlot = function(v, id) active[v] = id end,
+  createSlot = function() return "slot9" end,
+  slotModtime = function(v, id)
+    for _, s in ipairs(SLOTS[v] or {}) do if s.id == id then return s.t end end
+  end,
+}
+package.loaded["src.import.SecretGames"] = { visible = function() return true end,
+  order = function() return require("src.core.GameVersion").ORDER end }
+
+local Library = require("src.shell.Library")
+Library._now = function() return NOW end
+local ready = {}
+Library._isReady = function(id) return ready[id] == true end
+package.loaded["src.import.RomImport"] = { isReady = Library._isReady,
+  needsReimport = function() return false end }
+
+eq(Library.startAction(), "inbox", "nothing imported: the send-a-game screen")
+ready.firered = true
+local kind, game = Library.startAction()
+eq(kind, "boot", "one game: straight into it")
+eq(game, "firered", "the only game")
+ready.red = true
+opts.shell = { lastPlayed = { red = NOW - 10, firered = NOW - 1000 } }
+kind, game = Library.startAction()
+eq(kind, "games", "several games: the list")
+eq(Library.readyGames()[1].id, "red", "the most recently played first")
+
+local saves = Library.saves("firered")
+eq(#saves, 2, "empty slots are not saves")
+eq(saves[1].id, "slot2", "newest save first")
+eq(Library.selectSave("firered"), "slot2", "a game opens on its newest save")
+eq(active.firered, "slot2", "and makes it the active slot")
+eq(Library.selectSave("firered", "slot1"), "slot1", "or on the one picked")
+eq(Library.newSave("firered"), "slot9", "new game: a fresh slot")
+eq(active.firered, "slot9", "made active")
+
+local Text = require("src.shell.Text")
+check(Text.CREDIT_FULL:find("Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC", 1, true) == 1,
+  "the LICENSE.MD term 1 credit text")
+check(Text.CREDIT_FULL:find("https://github.com/bryanthaboi/gen1recomp", 1, true) ~= nil, "with the URL")
+
+local Screens = require("src.shell.Screens")
+local ctx = { boot = function() end, newGame = function() end, go = function() end, back = function() end }
+local function hasCredit(items)
+  for _, it in ipairs(items) do
+    if it.text == Text.CREDIT_FULL then return true end
+  end
+  return false
+end
+check(hasCredit(Screens.games(ctx)), "the game list shows the credit")
+check(hasCredit(Screens.saves(ctx, "firered")), "the saves drawer shows the credit")
+check(hasCredit(Screens.about(ctx)), "About shows the credit")
+
+-- in game, leaving asks first
+local asked
+local igctx = setmetatable({ inGame = "firered", current = "slot2",
+  resume = function() end, confirm = function(spec) asked = spec end }, { __index = ctx })
+for _, it in ipairs(Screens.saves(igctx, "firered")) do
+  if it.kind == "chip" and it.label == "OLD" then it.onTap(it) end
+end
+check(asked ~= nil, "loading another save in game asks first")
+
+-- no file of the upstream launcher is required anywhere in the shell
+for _, f in ipairs({ "Shell", "Screens", "Ui", "Library", "Overlay", "WatchInbox", "Theme", "Text" }) do
+  local src = assert(io.open("src/shell/" .. f .. ".lua")):read("*a")
+  for _, bad in ipairs({ "LauncherView", "LauncherSettings", "OnlinePanel", "CartLabelArt",
+      "CartShape", "LauncherMods", "RomImporter", "assets/launcher", "assets/labels" }) do
+    check(src:find(bad, 1, true) == nil, f .. " does not use " .. bad)
+  end
+end
+
+T.finish("shell launcher")

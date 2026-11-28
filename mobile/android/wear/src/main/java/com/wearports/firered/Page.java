@@ -4,8 +4,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The upload page RomInbox serves to a phone or PC on the watch's Wi-Fi, and
- * the short messages both sides show, in the watch's language.
+ * The upload page RomInbox serves to a phone or PC on the watch's Wi-Fi (or
+ * the watch's own network), and the short messages the page, the companion
+ * phone app and the watch show, in the watch's language.
  */
 final class Page {
 
@@ -21,117 +22,131 @@ final class Page {
 
     static {
         lang("pt",
-                "title", "Enviar ROM para o relógio",
-                "hint", "Escolha o arquivo .gba do Pokémon FireRed (USA) v1.0. Também aceita a ROM traduzida (PT-BR, ES, FR, IT) para o jogo abrir no idioma do relógio.",
-                "pick", "Escolher arquivo .gba",
+                "title", "Enviar um jogo para o relógio",
+                "hint", "Escolha a ROM de um jogo que você tem: Pokémon Red, Blue, Yellow, Gold, Silver, Crystal (.gb/.gbc) ou FireRed, LeafGreen, Ruby, Sapphire, Emerald (.gba), versão USA. A FireRed traduzida (PT-BR, ES, FR, IT) também vale, para o jogo abrir no idioma do relógio.",
+                "pick", "Escolher arquivo ROM",
                 "langLabel", "Se for ROM traduzida, idioma:",
                 "auto", "Detectar",
                 "sending", "Enviando",
                 "notNeeded", "O relógio já tem a ROM.",
-                "notRom", "Isso não é uma ROM de GBA (16 MB).",
+                "notRom", "Isso não é uma ROM de Pokémon de Game Boy ou GBA.",
                 "notFireRed", "Não é Pokémon FireRed.",
                 "okGame", "ROM recebida! Olhe o relógio.",
                 "okLang", "ROM de idioma recebida",
                 "whichLang", "ROM traduzida: escolha o idioma e envie de novo.",
                 "esOfficial", "A FireRed espanhola oficial ainda não é suportada.",
                 "cut", "O envio foi interrompido. Tente de novo.",
-                "noSpace", "Não deu para salvar no relógio (espaço?).");
+                "noSpace", "Não deu para salvar no relógio (espaço?).",
+                "busy", "O relógio está recebendo outro arquivo. Espere e tente de novo.",
+                "whichLangName", "ROM traduzida: deixe o idioma no nome do arquivo (ex.: firered_ptbr.gba) e envie de novo.");
         lang("es",
-                "title", "Enviar ROM al reloj",
-                "hint", "Elige el archivo .gba de Pokémon FireRed (USA) v1.0. También acepta la ROM traducida (PT-BR, ES, FR, IT) para jugar en el idioma del reloj.",
-                "pick", "Elegir archivo .gba",
+                "title", "Enviar un juego al reloj",
+                "hint", "Elige la ROM de un juego que tengas: Pokémon Red, Blue, Yellow, Gold, Silver, Crystal (.gb/.gbc) o FireRed, LeafGreen, Ruby, Sapphire, Emerald (.gba), versión USA. También vale la FireRed traducida (PT-BR, ES, FR, IT), para jugar en el idioma del reloj.",
+                "pick", "Elegir archivo ROM",
                 "langLabel", "Si es una ROM traducida, idioma:",
                 "auto", "Detectar",
                 "sending", "Enviando",
                 "notNeeded", "El reloj ya tiene la ROM.",
-                "notRom", "No es una ROM de GBA (16 MB).",
+                "notRom", "No es una ROM de Pokémon de Game Boy o GBA.",
                 "notFireRed", "No es Pokémon FireRed.",
                 "okGame", "¡ROM recibida! Mira el reloj.",
                 "okLang", "ROM de idioma recibida",
                 "whichLang", "ROM traducida: elige el idioma y envíala otra vez.",
                 "esOfficial", "La FireRed española oficial aún no es compatible.",
                 "cut", "El envío se interrumpió. Inténtalo de nuevo.",
-                "noSpace", "No se pudo guardar en el reloj (¿espacio?).");
+                "noSpace", "No se pudo guardar en el reloj (¿espacio?).",
+                "busy", "El reloj está recibiendo otro archivo. Espera y vuelve a intentarlo.",
+                "whichLangName", "ROM traducida: pon el idioma en el nombre del archivo (ej.: firered_es.gba) y envíala otra vez.");
         lang("en",
-                "title", "Send the ROM to the watch",
-                "hint", "Pick the Pokémon FireRed (USA) v1.0 .gba file. A translated ROM (PT-BR, ES, FR, IT) is accepted too, so the game opens in the watch's language.",
-                "pick", "Choose .gba file",
+                "title", "Send a game to the watch",
+                "hint", "Pick the ROM of a game you own: Pokémon Red, Blue, Yellow, Gold, Silver, Crystal (.gb/.gbc) or FireRed, LeafGreen, Ruby, Sapphire, Emerald (.gba), USA version. A translated FireRed (PT-BR, ES, FR, IT) works too, so the game opens in the watch's language.",
+                "pick", "Choose ROM file",
                 "langLabel", "If it is a translated ROM, language:",
                 "auto", "Detect",
                 "sending", "Sending",
                 "notNeeded", "The watch already has the ROM.",
-                "notRom", "That is not a GBA ROM (16 MB).",
+                "notRom", "That is not a Game Boy or GBA Pokémon ROM.",
                 "notFireRed", "That is not Pokémon FireRed.",
                 "okGame", "ROM received! Look at the watch.",
                 "okLang", "Language ROM received",
                 "whichLang", "Translated ROM: pick its language and send it again.",
                 "esOfficial", "The official Spanish FireRed is not supported yet.",
                 "cut", "The transfer was cut off. Try again.",
-                "noSpace", "Could not save it on the watch (space?).");
+                "noSpace", "Could not save it on the watch (space?).",
+                "busy", "The watch is receiving another file. Wait and try again.",
+                "whichLangName", "Translated ROM: put its language in the file name (e.g. firered_ptbr.gba) and send it again.");
         lang("fr",
-                "title", "Envoyer la ROM à la montre",
-                "hint", "Choisissez le fichier .gba de Pokémon FireRed (USA) v1.0. Une ROM traduite (PT-BR, ES, FR, IT) est aussi acceptée, pour jouer dans la langue de la montre.",
-                "pick", "Choisir le fichier .gba",
+                "title", "Envoyer un jeu à la montre",
+                "hint", "Choisissez la ROM d'un jeu que vous possédez : Pokémon Red, Blue, Yellow, Gold, Silver, Crystal (.gb/.gbc) ou FireRed, LeafGreen, Ruby, Sapphire, Emerald (.gba), version USA. Une FireRed traduite (PT-BR, ES, FR, IT) est aussi acceptée, pour jouer dans la langue de la montre.",
+                "pick", "Choisir le fichier ROM",
                 "langLabel", "Si c'est une ROM traduite, langue :",
                 "auto", "Détecter",
                 "sending", "Envoi",
                 "notNeeded", "La montre a déjà la ROM.",
-                "notRom", "Ce n'est pas une ROM GBA (16 Mo).",
+                "notRom", "Ce n'est pas une ROM Pokémon Game Boy ou GBA.",
                 "notFireRed", "Ce n'est pas Pokémon FireRed.",
                 "okGame", "ROM reçue ! Regardez la montre.",
                 "okLang", "ROM de langue reçue",
                 "whichLang", "ROM traduite : choisissez la langue et renvoyez-la.",
                 "esOfficial", "La FireRed espagnole officielle n'est pas encore prise en charge.",
                 "cut", "L'envoi a été interrompu. Réessayez.",
-                "noSpace", "Impossible d'enregistrer sur la montre (espace ?).");
+                "noSpace", "Impossible d'enregistrer sur la montre (espace ?).",
+                "busy", "La montre reçoit déjà un autre fichier. Patientez et réessayez.",
+                "whichLangName", "ROM traduite : mettez la langue dans le nom du fichier (ex. : firered_fr.gba) et renvoyez-la.");
         lang("it",
-                "title", "Invia la ROM all'orologio",
-                "hint", "Scegli il file .gba di Pokémon FireRed (USA) v1.0. È accettata anche la ROM tradotta (PT-BR, ES, FR, IT), per giocare nella lingua dell'orologio.",
-                "pick", "Scegli il file .gba",
+                "title", "Invia un gioco all'orologio",
+                "hint", "Scegli la ROM di un gioco che possiedi: Pokémon Red, Blue, Yellow, Gold, Silver, Crystal (.gb/.gbc) o FireRed, LeafGreen, Ruby, Sapphire, Emerald (.gba), versione USA. È accettata anche la FireRed tradotta (PT-BR, ES, FR, IT), per giocare nella lingua dell'orologio.",
+                "pick", "Scegli il file ROM",
                 "langLabel", "Se è una ROM tradotta, lingua:",
                 "auto", "Rileva",
                 "sending", "Invio",
                 "notNeeded", "L'orologio ha già la ROM.",
-                "notRom", "Non è una ROM GBA (16 MB).",
+                "notRom", "Non è una ROM Pokémon per Game Boy o GBA.",
                 "notFireRed", "Non è Pokémon FireRed.",
                 "okGame", "ROM ricevuta! Guarda l'orologio.",
                 "okLang", "ROM della lingua ricevuta",
                 "whichLang", "ROM tradotta: scegli la lingua e inviala di nuovo.",
                 "esOfficial", "La FireRed spagnola ufficiale non è ancora supportata.",
                 "cut", "L'invio si è interrotto. Riprova.",
-                "noSpace", "Impossibile salvare sull'orologio (spazio?).");
+                "noSpace", "Impossibile salvare sull'orologio (spazio?).",
+                "busy", "L'orologio sta ricevendo un altro file. Attendi e riprova.",
+                "whichLangName", "ROM tradotta: metti la lingua nel nome del file (es.: firered_it.gba) e inviala di nuovo.");
         lang("de",
-                "title", "ROM an die Uhr senden",
-                "hint", "Wähle die .gba-Datei von Pokémon FireRed (USA) v1.0. Eine übersetzte ROM (PT-BR, ES, FR, IT) geht auch, damit das Spiel in der Sprache der Uhr startet.",
-                "pick", ".gba-Datei wählen",
+                "title", "Ein Spiel an die Uhr senden",
+                "hint", "Wähle die ROM eines Spiels, das du besitzt: Pokémon Red, Blue, Yellow, Gold, Silver, Crystal (.gb/.gbc) oder FireRed, LeafGreen, Ruby, Sapphire, Emerald (.gba), US-Version. Eine übersetzte FireRed (PT-BR, ES, FR, IT) geht auch, damit das Spiel in der Sprache der Uhr startet.",
+                "pick", "ROM-Datei wählen",
                 "langLabel", "Bei einer übersetzten ROM, Sprache:",
                 "auto", "Erkennen",
                 "sending", "Senden",
                 "notNeeded", "Die Uhr hat die ROM schon.",
-                "notRom", "Das ist keine GBA-ROM (16 MB).",
+                "notRom", "Das ist keine Pokémon-ROM für Game Boy oder GBA.",
                 "notFireRed", "Das ist nicht Pokémon FireRed.",
                 "okGame", "ROM empfangen! Schau auf die Uhr.",
                 "okLang", "Sprach-ROM empfangen",
                 "whichLang", "Übersetzte ROM: Sprache wählen und nochmal senden.",
                 "esOfficial", "Die offizielle spanische FireRed wird noch nicht unterstützt.",
                 "cut", "Die Übertragung brach ab. Nochmal versuchen.",
-                "noSpace", "Konnte nicht auf der Uhr speichern (Speicher?).");
+                "noSpace", "Konnte nicht auf der Uhr speichern (Speicher?).",
+                "busy", "Die Uhr empfängt gerade eine andere Datei. Kurz warten und nochmal versuchen.",
+                "whichLangName", "Übersetzte ROM: Sprache in den Dateinamen schreiben (z. B. firered_ptbr.gba) und nochmal senden.");
         lang("ru",
-                "title", "Отправить ROM на часы",
-                "hint", "Выберите файл .gba Pokémon FireRed (USA) v1.0. Можно и переведённый ROM (PT-BR, ES, FR, IT), чтобы игра шла на языке часов.",
-                "pick", "Выбрать файл .gba",
+                "title", "Отправить игру на часы",
+                "hint", "Выберите ROM своей игры: Pokémon Red, Blue, Yellow, Gold, Silver, Crystal (.gb/.gbc) или FireRed, LeafGreen, Ruby, Sapphire, Emerald (.gba), версия USA. Подойдёт и переведённая FireRed (PT-BR, ES, FR, IT), чтобы игра шла на языке часов.",
+                "pick", "Выбрать файл ROM",
                 "langLabel", "Если ROM переведён, язык:",
                 "auto", "Определить",
                 "sending", "Отправка",
                 "notNeeded", "На часах уже есть ROM.",
-                "notRom", "Это не ROM GBA (16 МБ).",
+                "notRom", "Это не ROM Pokémon для Game Boy или GBA.",
                 "notFireRed", "Это не Pokémon FireRed.",
                 "okGame", "ROM получен! Посмотрите на часы.",
                 "okLang", "ROM языка получен",
                 "whichLang", "Переведённый ROM: выберите язык и отправьте снова.",
                 "esOfficial", "Официальная испанская FireRed пока не поддерживается.",
                 "cut", "Передача прервалась. Попробуйте снова.",
-                "noSpace", "Не удалось сохранить на часах (место?).");
+                "noSpace", "Не удалось сохранить на часах (место?).",
+                "busy", "Часы уже принимают другой файл. Подождите и попробуйте снова.",
+                "whichLangName", "Переведённый ROM: укажите язык в имени файла (напр. firered_ptbr.gba) и отправьте снова.");
     }
 
     static String t(String lang, String key) {
@@ -160,7 +175,7 @@ final class Page {
                 + ".ok{color:#7ddc7d}.err{color:#ff7b6b}</style></head><body><main>"
                 + "<h1>" + esc(t(lang, "title")) + "</h1>"
                 + "<p>" + esc(t(lang, "hint")) + "</p>"
-                + "<label class=\"btn\">" + esc(t(lang, "pick")) + "<input id=\"f\" type=\"file\" accept=\".gba,application/octet-stream\"></label>"
+                + "<label class=\"btn\">" + esc(t(lang, "pick")) + "<input id=\"f\" type=\"file\" accept=\".gb,.gbc,.gba,application/octet-stream\"></label>"
                 + "<p>" + esc(t(lang, "langLabel")) + "<select id=\"l\"><option value=\"\">" + esc(t(lang, "auto")) + "</option>"
                 + "<option value=\"pt\">Português (BR)</option><option value=\"es\">Español</option>"
                 + "<option value=\"fr\">Français</option><option value=\"it\">Italiano</option></select></p>"

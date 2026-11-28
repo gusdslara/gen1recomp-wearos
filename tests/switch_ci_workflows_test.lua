@@ -202,42 +202,40 @@ for _, path in ipairs({
   mustContain(build_doc, path, "switch-build.md path list")
 end
 
--- --- SWCI-08: release Switch hard-fail (no continue-on-error on build/stage) ---
+-- --- SWCI-08 (fork policy): the Switch build is an experimental, best-effort
+-- release target in gusdslara/gen1recomp-wearos.  Its job may fail without
+-- blocking the release (continue-on-error on the JOB), and the release only
+-- ever attaches the SD-ready zip from pack_sd_zip.sh, never a bare NRO.
 do
   local start = release:find("- name: Build Switch", 1, true)
   check(start ~= nil, "release Build Switch step present")
-  local rest = release:sub(start)
-  local nextStep = rest:find("\n      - name:", 2)
+  local rest = release:sub(start or 1)
+  local nextStep = rest:find("\n      - ", 2, true)
   local block = nextStep and rest:sub(1, nextStep - 1) or rest
   mustContain(block, "scripts/build_switch.sh --fetch --fused", "release Build Switch")
-  -- YAML key must be absent (comment prose may discuss soft-fail policy)
-  mustNotContain(block, "continue-on-error:", "release Build Switch")
-  mustContain(block, "path-gated", "release Build Switch comment")
-  mustContain(block, "Hard-fail", "release Build Switch comment")
+  local jobStart = release:find("\n  switch:\n", 1, true)
+  check(jobStart ~= nil, "release switch job present")
+  local job = release:sub(jobStart or 1, start or 1)
+  mustContain(job, "continue-on-error: true", "release switch job is best effort")
 end
 
--- Release publishes SD-ready zip only (no bare .nro / .nro.sha256 assets)
 do
   local start = release:find("- name: Stage release assets", 1, true)
   check(start ~= nil, "release Stage release assets present")
-  local rest = release:sub(start)
+  local rest = release:sub(start or 1)
   local nextStep = rest:find("\n      - name:", 2)
   local block = nextStep and rest:sub(1, nextStep - 1) or rest
-  mustContain(block, "gen1recomp-${v}-switch.zip", "release Stage Switch zip")
-  mustContain(block, "pack_sd_zip.sh", "release Stage cites pack_sd_zip")
-  mustNotContain(block, "gen1recomp-${v}-switch.nro", "release Stage no bare NRO")
-  mustNotContain(block, "switch.nro.sha256", "release Stage no NRO sha256 sidecar")
+  mustContain(block, "gen1recomp-extra-switch/", "release Stage Switch zip")
+  mustNotContain(block, ".nro", "release Stage no bare NRO")
 end
 
 do
-  local start = release:find("- name: Publish GitHub Release", 1, true)
-  check(start ~= nil, "release Publish GitHub Release present")
-  local rest = release:sub(start)
-  local nextStep = rest:find("\n      - name:", 2)
-  local block = nextStep and rest:sub(1, nextStep - 1) or rest
-  mustContain(block, "gen1recomp-${v}-switch.zip", "release Publish Switch zip")
-  mustNotContain(block, "gen1recomp-${v}-switch.nro", "release Publish no bare NRO")
-  mustNotContain(block, "switch.nro.sha256", "release Publish no NRO sha256 sidecar")
+  local start = release:find("- name: Build Switch", 1, true)
+  local rest = release:sub(start or 1)
+  mustContain(rest, "dist/switch/gen1recomp-${{ needs.version.outputs.version }}-switch.zip",
+    "release uploads the SD-ready Switch zip")
+  mustNotContain(rest:sub(1, (rest:find("\n  ps4:", 1, true) or #rest)), "switch.nro",
+    "release Switch job no bare NRO")
 end
 
 T.finish("switch_ci_workflows_test")

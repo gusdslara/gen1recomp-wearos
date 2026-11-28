@@ -1,7 +1,10 @@
 package com.wearports.firered;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
@@ -9,8 +12,12 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
 import android.net.Uri;
+import android.net.wifi.SoftApConfiguration;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -43,44 +50,67 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Gets the FireRed ROM onto the watch while the game waits for it
- * (src/core/WatchBoot.lua shows the round "send the ROM" screen).
+ * (src/shell/WatchInbox.lua shows the round "send a game" screen).
  *
  *  - Wi-Fi: brings Wi-Fi up (a watch paired to a phone keeps it off), runs a
  *    tiny HTTP server and publishes its URL plus a QR code of it.  A phone or
  *    PC on the same network (or a phone sharing its hotspot with the watch)
  *    opens the page, picks the .gba and sends it.
+ *  - Watch network (no router): on request (long press on the watch screen)
+ *    the watch opens its own local Wi-Fi (LocalOnlyHotspot).  The watch shows
+ *    a join QR (step 1) and then the page QR (step 2).
+ *  - Bluetooth: the companion phone app (mobile/android/companion, same
+ *    applicationId and signing key) sends the file through the Wear OS Data
+ *    Layer ({@link RomLink}); it switches to plain HTTP by itself when it can
+ *    reach the watch's address.
  *  - Storage: looks for .gba files anywhere in the watch's shared storage
  *    (Download/, Documents/, ...).  On Wear OS 4+ other apps' files are only
  *    visible with "All files access", which the watch screen offers to open.
  *
- * Whatever arrives is checked (FireRed header, SHA-1): the USA ROM goes to
- * the game's save folder, where WatchBoot imports it; a translated FireRed
- * goes to idioma/ for src/core/WatchTranslate.lua.
+ * Whatever arrives is checked (size, cartridge header, SHA-1): a Game Boy,
+ * Game Boy Color or Game Boy Advance Pokémon ROM goes to the game's save
+ * folder, where the launcher shell (src/shell/Inbox.lua) imports it and Lua
+ * verifies its SHA-1; a translated FireRed goes to idioma/ for
+ * src/core/WatchTranslate.lua.  Every file is placed on its own (an upload
+ * of several files is just several uploads).
  *
  * Talks to Lua through two small files in getExternalFilesDir() (path in
  * POKEPORT_ROM_INBOX): rom_inbox_ctl.txt (Lua -> here: want, save folder,
- * permission requests) and rom_inbox_status.txt (here -> Lua: Wi-Fi, URL, QR,
- * progress, messages).  Does nothing unless Lua asks, and the thread ends
- * once the game no longer needs a ROM.
+ * permission requests, watch network on/off) and rom_inbox_status.txt (here
+ * -> Lua: Wi-Fi, URL, QR, watch network, progress, messages).  Does nothing
+ * unless Lua asks; the thread stays parked (one small file read every few
+ * seconds) so the launcher can ask again for another game later.
  */
 final class RomInbox implements Runnable {
 
     private static final String TAG = "RomInbox";
     static final String USA_SHA1 = "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc";
     static final long ROM_SIZE = 16L * 1024 * 1024;
-    private static final long MAX_UPLOAD = 64L * 1024 * 1024;
-    /** Ends the thread when Lua never asks (game already imported). */
-    private static final long IDLE_EXIT_MS = 20000;
+    static final long GB_SIZE = 1024L * 1024;
+    static final long GBC_SIZE = 2L * 1024 * 1024;
+    static final long MAX_UPLOAD = 64L * 1024 * 1024;
+    /** Runtime permission request code for the watch network (see WearGameActivity). */
+    static final int PERMISSION_REQUEST = 0x5A1;
+    /**
+     * After a file is placed Lua starts importing and stops asking, but the
+     * same send may still carry more files (the language ROMs): keep serving
+     * this long after the last one (or until the game has booted).
+     */
+    private static final long GRACE_MS = 180000;
+    private volatile long lastPlacedAt;
     private volatile boolean done;
 
     private final Activity activity;
     private final File ctlFile;
     private final File statusFile;
-    private final String lang;
+    final String lang;
     private final long bornAt = System.currentTimeMillis();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     // from Lua
     private volatile boolean want;
@@ -96,17 +126,35 @@ final class RomInbox implements Runnable {
     private long wifiRetryAt;
 
     // HTTP
-    private ServerSocket server;
-    private int port;
+    private volatile ServerSocket server;
+    private volatile int port;
     private String qrUrl;
     private String qrRows;
     private int qrSize;
+
+    // Bluetooth (companion phone app)
+    private RomLink link;
+    private String announcedUrl;
+
+    // Watch network (LocalOnlyHotspot)
+    private boolean hotspotCtl;                  // last value Lua asked for
+    private volatile boolean hotspotWanted;
+    private volatile WifiManager.LocalOnlyHotspotReservation reservation;
+    private volatile String hotspot = "off";     // off | starting | on
+    private volatile int hotspotFails;           // Lua shows a note when this grows
+    private volatile String hotspotSsid;
+    private volatile String hotspotIp;
+    private volatile String joinRows;
+    private volatile int joinSize;
 
     // what Lua shows
     private volatile String state = "idle"; // idle | waiting | receiving | checking | accepted | error
     private volatile int progress = -1;
     private volatile String msg = "";
+    private volatile String via = "";       // wifi | bt while a file comes in
     private String lastStatus;
+    /** One upload at a time, whichever way it comes (the temp file is shared). */
+    private final AtomicBoolean busy = new AtomicBoolean();
 
     // storage scan
     private final Map<String, Long> seen = new HashMap<>();
@@ -136,16 +184,10 @@ final class RomInbox implements Runnable {
             } catch (Throwable e) {
                 Log.w(TAG, "tick", e);
             }
-            long now = System.currentTimeMillis();
-            if (done || (!everWanted && now - bornAt > IDLE_EXIT_MS)) {
-                stopAll();
-                writeStatus();
-                Log.d(TAG, "done");
-                return;
-            }
             try {
-                // while the ROM imports nothing is served: look in less often
-                Thread.sleep(want ? 600 : 2000);
+                // nothing asked for (the game is running, or a ROM imports):
+                // look in less often; the launcher may ask again any time
+                Thread.sleep(serving() ? 600 : 3000);
             } catch (InterruptedException e) {
                 stopAll();
                 return;
@@ -153,17 +195,37 @@ final class RomInbox implements Runnable {
         }
     }
 
+    /**
+     * Uploads are taken: Lua wants a ROM, a file is coming in, or one was
+     * just placed and more of the same send may follow.
+     */
+    private boolean serving() {
+        if (done) return false;
+        return want || busy.get()
+                || (lastPlacedAt > 0 && System.currentTimeMillis() - lastPlacedAt < GRACE_MS);
+    }
+
     private void tick() {
         readCtl();
-        if (!want) {
+        if (!serving()) {
             stopAll();
         } else if (saveDir != null) {
-            everWanted = true;
-            if (state.equals("idle")) state = "waiting";
+            if (want) {
+                everWanted = true;
+                if (state.equals("idle")) state = "waiting";
+            }
             ensureServer();
             ensureWifi();
+            ensureLink();
+            if (reservation != null) hotspotIp = apIp(ip);
+            String url = url();
+            if (link != null && !Objects.equals(url, announcedUrl)) {
+                // the phone app switches to the faster Wi-Fi route by itself
+                announcedUrl = url;
+                link.announce();
+            }
             long now = System.currentTimeMillis();
-            if (now >= nextScan) {
+            if (want && now >= nextScan) {
                 nextScan = now + 4000;
                 scanStorage();
             }
@@ -177,6 +239,7 @@ final class RomInbox implements Runnable {
         String text = readSmall(ctlFile);
         if (text == null) return;
         boolean w = false;
+        boolean h = false;
         File save = null;
         int perm = 0;
         for (String line : text.split("\n")) {
@@ -186,6 +249,7 @@ final class RomInbox implements Runnable {
             String v = line.substring(eq + 1).trim();
             if (k.equals("want")) w = v.equals("1");
             else if (k.equals("done")) done = v.equals("1");
+            else if (k.equals("hotspot")) h = v.equals("1");
             else if (k.equals("save") && !v.isEmpty()) save = new File(v);
             else if (k.equals("perm")) {
                 try { perm = Integer.parseInt(v); } catch (NumberFormatException e) { perm = 0; }
@@ -197,23 +261,51 @@ final class RomInbox implements Runnable {
             permAsked = perm;
             askAllFilesAccess();
         }
+        // Watch network: acts on changes only, so a failure is not retried
+        // until Lua asks again (it drops its request when hsfails grows).
+        if (h != hotspotCtl) {
+            hotspotCtl = h;
+            if (h && w) mainHandler.post(this::startHotspot);
+            else stopHotspot();
+        }
     }
+
+    /** The page address the phone/PC should open, or null while there is none. */
+    String url() {
+        String a = (reservation != null && hotspotIp != null) ? hotspotIp : ip;
+        return (a != null && server != null) ? "http://" + a + ":" + port : null;
+    }
+
+    boolean isBusy() { return busy.get(); }
 
     private synchronized void writeStatus() {
         StringBuilder sb = new StringBuilder();
         sb.append("state=").append(want ? state : "idle").append('\n');
         sb.append("wifi=").append(wifi).append('\n');
         sb.append("perm=").append(hasAllFiles() ? "1" : "0").append('\n');
+        sb.append("hotspot=").append(hotspot).append('\n');
+        sb.append("hsfails=").append(hotspotFails).append('\n');
         if (progress >= 0) sb.append("progress=").append(progress).append('\n');
+        if (!via.isEmpty()) sb.append("via=").append(via).append('\n');
         if (!msg.isEmpty()) sb.append("msg=").append(msg.replace('\n', ' ')).append('\n');
-        String url = (ip != null && server != null) ? "http://" + ip + ":" + port : null;
+        String url = serving() ? url() : null;
         if (url != null) {
-            if (!url.equals(qrUrl)) makeQr(url);
+            if (!url.equals(qrUrl)) {
+                qrUrl = url;
+                String[] q = qrRows(url);
+                qrRows = q == null ? null : q[1];
+                qrSize = q == null ? 0 : Integer.parseInt(q[0]);
+            }
             sb.append("url=").append(url).append('\n');
             if (qrRows != null) {
                 sb.append("qrsize=").append(qrSize).append('\n');
                 sb.append("qr=").append(qrRows).append('\n');
             }
+        }
+        if ("on".equals(hotspot) && joinRows != null) {
+            sb.append("ssid=").append(hotspotSsid == null ? "" : hotspotSsid.replace('\n', ' ')).append('\n');
+            sb.append("jqrsize=").append(joinSize).append('\n');
+            sb.append("jqr=").append(joinRows).append('\n');
         }
         String text = sb.toString();
         if (text.equals(lastStatus)) return;
@@ -221,24 +313,171 @@ final class RomInbox implements Runnable {
         writeAtomically(statusFile, text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
-    private void makeQr(String url) {
-        qrUrl = url;
-        qrRows = null;
+    /** {size, rows as '0'/'1' text} of a QR code, or null. */
+    private static String[] qrRows(String content) {
         try {
             Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
             hints.put(EncodeHintType.MARGIN, 0);
             hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.L);
-            BitMatrix m = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 1, 1, hints);
+            hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
+            BitMatrix m = new QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 1, 1, hints);
             int n = m.getWidth();
             StringBuilder sb = new StringBuilder(n * n);
             for (int y = 0; y < n; y++) {
                 for (int x = 0; x < n; x++) sb.append(m.get(x, y) ? '1' : '0');
             }
-            qrSize = n;
-            qrRows = sb.toString();
+            return new String[] { Integer.toString(n), sb.toString() };
         } catch (Exception e) {
             Log.w(TAG, "qr", e);
+            return null;
         }
+    }
+
+    // ------------------------------------------------- Bluetooth (phone app)
+
+    private void ensureLink() {
+        if (link != null) return;
+        link = new RomLink(activity, this);
+        link.start();
+        announcedUrl = null;
+    }
+
+    // ------------------------------------------- watch network (no router)
+
+    private static String hotspotPermission() {
+        return Build.VERSION.SDK_INT >= 33 ? Manifest.permission.NEARBY_WIFI_DEVICES
+                : Manifest.permission.ACCESS_FINE_LOCATION;
+    }
+
+    /** Main thread: opens the watch's own Wi-Fi (asks for the permission first). */
+    private void startHotspot() {
+        if (!serving() || reservation != null) return;
+        hotspotWanted = true;
+        hotspot = "starting";
+        String perm = hotspotPermission();
+        if (activity.checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) {
+            activity.requestPermissions(new String[] { perm }, PERMISSION_REQUEST);
+            return; // continues in onRequestPermissionsResult
+        }
+        WifiManager wm = (WifiManager) activity.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+        if (wm == null) { hotspotFailed(); return; }
+        try {
+            wm.startLocalOnlyHotspot(new WifiManager.LocalOnlyHotspotCallback() {
+                @Override
+                public void onStarted(WifiManager.LocalOnlyHotspotReservation r) {
+                    if (!hotspotWanted || !serving()) { r.close(); hotspot = "off"; return; }
+                    String[] cred = credentials(r);
+                    String[] q = cred == null ? null
+                            : qrRows("WIFI:T:WPA;S:" + wifiEsc(cred[0]) + ";P:" + wifiEsc(cred[1]) + ";;");
+                    if (q == null) { r.close(); hotspotFailed(); return; }
+                    reservation = r;
+                    hotspotSsid = cred[0];
+                    joinSize = Integer.parseInt(q[0]);
+                    joinRows = q[1];
+                    hotspotIp = apIp(ip);
+                    hotspot = "on";
+                    writeStatus();
+                }
+
+                @Override
+                public void onStopped() {
+                    reservation = null;
+                    hotspotWanted = false;
+                    hotspot = "off";
+                }
+
+                @Override
+                public void onFailed(int reason) {
+                    Log.w(TAG, "LocalOnlyHotspot failed: " + reason);
+                    reservation = null;
+                    hotspotFailed();
+                }
+            }, mainHandler);
+        } catch (Throwable t) {
+            Log.w(TAG, "startLocalOnlyHotspot", t);
+            hotspotFailed();
+        }
+    }
+
+    private void hotspotFailed() {
+        hotspotWanted = false;
+        hotspot = "off";
+        hotspotFails++;
+        writeStatus();
+    }
+
+    private void stopHotspot() {
+        hotspotWanted = false;
+        WifiManager.LocalOnlyHotspotReservation r = reservation;
+        reservation = null;
+        hotspotIp = null;
+        joinRows = null;
+        if (r != null) {
+            try { r.close(); } catch (Exception e) { /* already gone */ }
+        }
+        hotspot = "off";
+    }
+
+    /** Forwarded from WearGameActivity.onRequestPermissionsResult. */
+    void onRequestPermissionsResult(int requestCode, int[] results) {
+        if (requestCode != PERMISSION_REQUEST || !hotspotWanted) return;
+        if (results != null && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            hotspotWanted = false; // startHotspot sets it again
+            startHotspot();
+        } else {
+            hotspotFailed();
+        }
+    }
+
+    private static String[] credentials(WifiManager.LocalOnlyHotspotReservation r) {
+        try {
+            SoftApConfiguration c = r.getSoftApConfiguration();
+            String ssid = null;
+            if (Build.VERSION.SDK_INT >= 33 && c.getWifiSsid() != null) ssid = c.getWifiSsid().toString();
+            if (ssid == null) ssid = legacySsid(c);
+            if (ssid != null && ssid.length() > 1 && ssid.startsWith("\"") && ssid.endsWith("\"")) {
+                ssid = ssid.substring(1, ssid.length() - 1);
+            }
+            return ssid == null ? null : new String[] { ssid, c.getPassphrase() == null ? "" : c.getPassphrase() };
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static String legacySsid(SoftApConfiguration c) {
+        return c.getSsid();
+    }
+
+    private static String wifiEsc(String s) {
+        StringBuilder b = new StringBuilder();
+        for (char ch : s.toCharArray()) {
+            if (ch == '\\' || ch == ';' || ch == ',' || ch == ':' || ch == '"') b.append('\\');
+            b.append(ch);
+        }
+        return b.toString();
+    }
+
+    /** IPv4 of the watch's own network: an ap/softap interface, else a wlan other than the client one. */
+    private static String apIp(String clientIp) {
+        String other = null;
+        try {
+            for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!nif.isUp() || nif.isLoopback()) continue;
+                String n = nif.getName();
+                boolean ap = n.startsWith("ap") || n.startsWith("swlan") || n.startsWith("softap");
+                if (!ap && !n.startsWith("wlan")) continue;
+                for (InetAddress a : Collections.list(nif.getInetAddresses())) {
+                    if (!(a instanceof Inet4Address) || a.isLoopbackAddress()) continue;
+                    String s = a.getHostAddress();
+                    if (ap) return s;
+                    if (other == null && !s.equals(clientIp)) other = s;
+                }
+            }
+        } catch (Exception e) {
+            // none
+        }
+        return other;
     }
 
     // -------------------------------------------------------------- Wi-Fi
@@ -272,19 +511,25 @@ final class RomInbox implements Runnable {
 
             @Override
             public void onLost(Network network) {
-                ip = null;
-                wifi = "starting";
+                ip = wlanIp();
+                wifi = ip != null ? "on" : "starting";
             }
 
             @Override
             public void onUnavailable() {
-                // no known Wi-Fi in range: try again in a while
-                ip = null;
-                wifi = "none";
+                // no known Wi-Fi in range: try again in a while (keep a LAN address if there is one)
+                ip = wlanIp();
+                wifi = ip != null ? "on" : "none";
                 wifiCallback = null;
                 wifiRetryAt = System.currentTimeMillis() + 20000;
             }
         };
+        // Already on a LAN (Wi-Fi up, or Ethernet on emulators/dev boards): usable right away.
+        String now = wlanIp();
+        if (now != null) {
+            ip = now;
+            wifi = "on";
+        }
         try {
             cm.requestNetwork(req, wifiCallback, 30000);
         } catch (Exception e) {
@@ -304,18 +549,26 @@ final class RomInbox implements Runnable {
         return null;
     }
 
+    /** Wi-Fi IPv4, else a private LAN address (Ethernet on emulators); never cellular/Bluetooth. */
     private static String wlanIp() {
+        String fallback = null;
         try {
             for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (!nif.isUp() || !nif.getName().startsWith("wlan")) continue;
+                if (!nif.isUp() || nif.isLoopback()) continue;
+                String n = nif.getName();
+                boolean wlan = n.startsWith("wlan");
+                boolean lan = n.startsWith("eth");
+                if (!wlan && !lan) continue;
                 for (InetAddress a : Collections.list(nif.getInetAddresses())) {
-                    if (a instanceof Inet4Address && !a.isLoopbackAddress()) return a.getHostAddress();
+                    if (!(a instanceof Inet4Address) || a.isLoopbackAddress()) continue;
+                    if (wlan) return a.getHostAddress();
+                    if (fallback == null && a.isSiteLocalAddress()) fallback = a.getHostAddress();
                 }
             }
         } catch (Exception e) {
             // none
         }
-        return null;
+        return fallback;
     }
 
     private void stopAll() {
@@ -329,6 +582,11 @@ final class RomInbox implements Runnable {
             try { server.close(); } catch (IOException e) { /* closed */ }
         }
         server = null;
+        if (link != null) {
+            link.stop();
+            link = null;
+        }
+        stopHotspot();
         state = "idle";
     }
 
@@ -354,15 +612,24 @@ final class RomInbox implements Runnable {
             public void run() {
                 while (!s.isClosed()) {
                     try {
-                        Socket c = s.accept();
+                        final Socket c = s.accept();
                         c.setSoTimeout(30000);
-                        try {
-                            handle(c);
-                        } catch (Exception e) {
-                            Log.w(TAG, "request", e);
-                        } finally {
-                            try { c.close(); } catch (IOException e) { /* closed */ }
-                        }
+                        // one thread per request: /status stays answerable
+                        // while an upload streams in
+                        Thread w = new Thread(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    handle(c);
+                                } catch (Exception e) {
+                                    Log.w(TAG, "request", e);
+                                } finally {
+                                    try { c.close(); } catch (IOException e) { /* closed */ }
+                                }
+                            }
+                        }, "rom-inbox-request");
+                        w.setDaemon(true);
+                        w.start();
                     } catch (IOException e) {
                         // server closed
                     }
@@ -403,14 +670,24 @@ final class RomInbox implements Runnable {
         }
         if (method.equals("GET") && (path.equals("/") || path.equals("/index.html"))) {
             send(out, 200, "text/html; charset=utf-8", Page.html(lang).getBytes("UTF-8"));
+        } else if (method.equals("GET") && path.equals("/status")) {
+            send(out, 200, "application/json", statusJson());
         } else if (method.equals("POST") && path.equals("/upload")) {
-            if (!want) {
+            // Unknown parameters (the phone app's size/batch/last/offset/total)
+            // are ignored: every file is placed on its own, so the answer is
+            // always final (no "pending").
+            if (!serving()) {
                 send(out, 409, "application/json", json(false, Page.t(lang, "notNeeded")));
             } else if (length <= 0 || length > MAX_UPLOAD) {
                 send(out, 413, "application/json", json(false, Page.t(lang, "notRom")));
             } else {
-                send(out, 200, "application/json", receive(in, length, query.get("name"), query.get("lang")));
+                // the phone app has no language picker: only the page sends lang
+                boolean picker = !query.containsKey("batch");
+                Verdict v = accept(in, length, query.get("name"), query.get("lang"), false, picker);
+                send(out, v.busy ? 409 : 200, "application/json", json(v.ok, v.text));
             }
+        } else if (method.equals("GET") && path.equals("/favicon.ico")) {
+            send(out, 204, "text/plain", new byte[0]);
         } else {
             send(out, 404, "text/plain", "not found".getBytes("UTF-8"));
         }
@@ -442,7 +719,51 @@ final class RomInbox implements Runnable {
         out.flush();
     }
 
-    private byte[] receive(InputStream in, long length, String name, String langHint) throws Exception {
+    /** GET /status, for the phone app: {"state":"done|error|idle|receiving","pct":..,"msg":..}. */
+    private byte[] statusJson() {
+        String s = state;
+        String st = s.equals("accepted") ? "done" : s.equals("error") ? "error"
+                : (s.equals("receiving") || s.equals("checking")) ? "receiving" : "idle";
+        int pct = progress >= 0 ? progress : (st.equals("done") ? 100 : 0);
+        String text = "{\"state\":\"" + st + "\",\"pct\":" + pct + ",\"msg\":\"" + jesc(msg) + "\"}";
+        return text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /**
+     * One file from Wi-Fi (page or phone app) or Bluetooth (phone app):
+     * streamed in, checked and placed exactly like any other upload.
+     * {@code picker}: the sender can choose a language (only the page can).
+     */
+    Verdict accept(InputStream in, long length, String name, String langHint, boolean bluetooth, boolean picker) {
+        if (!serving() || saveDir == null) return new Verdict(false, Page.t(lang, "notNeeded"));
+        if (length <= 0 || length > MAX_UPLOAD) return new Verdict(false, Page.t(lang, "notRom"));
+        if (!busy.compareAndSet(false, true)) {
+            Verdict v = new Verdict(false, Page.t(lang, "busy"));
+            v.busy = true;
+            return v;
+        }
+        try {
+            via = bluetooth ? "bt" : "wifi";
+            Verdict v = receive(in, length, name, langHint);
+            if (!v.ok && !picker && v.text.equals(Page.t(lang, "whichLang"))) {
+                v = new Verdict(false, Page.t(lang, "whichLangName"));
+                msg = v.text;
+            }
+            return v;
+        } catch (Exception e) {
+            Log.w(TAG, "receive", e);
+            progress = -1;
+            state = "error";
+            msg = Page.t(lang, "cut");
+            return new Verdict(false, msg);
+        } finally {
+            via = "";
+            busy.set(false);
+            writeStatus();
+        }
+    }
+
+    private Verdict receive(InputStream in, long length, String name, String langHint) throws Exception {
         File inbox = new File(saveDir, ".inbox");
         inbox.mkdirs();
         File tmp = new File(inbox, "upload.tmp");
@@ -468,22 +789,39 @@ final class RomInbox implements Runnable {
                     writeStatus();
                 }
             }
+        } catch (IOException e) {
+            got = -1; // cut off mid-way (socket timeout, channel closed)
         }
         progress = -1;
         if (got < length) {
             tmp.delete();
             state = "error";
             msg = Page.t(lang, "cut");
-            return json(false, msg);
+            return new Verdict(false, msg);
         }
-        Verdict v = place(tmp, hex(sha.digest()), name, langHint, true);
-        return json(v.ok, v.text);
+        return place(tmp, hex(sha.digest()), name, langHint, true);
+    }
+
+    /** Decoded value of {@code key} in a "path?k=v&..." string, "" when absent. */
+    static String queryParam(String path, String key) {
+        int q = path.indexOf('?');
+        if (q < 0) return "";
+        for (String kv : path.substring(q + 1).split("&")) {
+            int eq = kv.indexOf('=');
+            if (eq > 0 && kv.substring(0, eq).equals(key)) {
+                try { return URLDecoder.decode(kv.substring(eq + 1), "UTF-8"); } catch (Exception e) { return ""; }
+            }
+        }
+        return "";
+    }
+
+    static String jesc(String text) {
+        return text == null ? "" : text.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     private static byte[] json(boolean ok, String text) {
-        String t = text.replace("\\", "\\\\").replace("\"", "\\\"");
         try {
-            return ("{\"ok\":" + ok + ",\"msg\":\"" + t + "\"}").getBytes("UTF-8");
+            return ("{\"ok\":" + ok + ",\"msg\":\"" + jesc(text) + "\"}").getBytes("UTF-8");
         } catch (Exception e) {
             return new byte[0];
         }
@@ -494,6 +832,7 @@ final class RomInbox implements Runnable {
     static final class Verdict {
         final boolean ok;
         final String text;
+        boolean busy;
         Verdict(boolean ok, String text) { this.ok = ok; this.text = text; }
     }
 
@@ -515,6 +854,7 @@ final class RomInbox implements Runnable {
             v = new Verdict(false, Page.t(lang, "notRom"));
         }
         if (move && src.exists()) src.delete();
+        if (v.ok && move) lastPlacedAt = System.currentTimeMillis();
         if (v.ok || move) {
             state = v.ok ? "accepted" : "error";
             msg = v.text;
@@ -526,8 +866,33 @@ final class RomInbox implements Runnable {
         return v;
     }
 
+    /** A Game Boy / Game Boy Color Pokémon cartridge title (header at 0x134). */
+    private static boolean isPokemonGb(File src) throws IOException {
+        byte[] h = new byte[16];
+        try (RandomAccessFile r = new RandomAccessFile(src, "r")) {
+            r.seek(0x134);
+            r.readFully(h);
+        }
+        String title = new String(h, 0, 16, "ISO-8859-1");
+        return title.startsWith("POKEMON") || title.startsWith("PM_CRYSTAL");
+    }
+
+    /**
+     * Any other supported game: copied to the save folder under a name of its
+     * own, where Lua verifies the exact dump by SHA-1 and imports it.
+     */
+    private Verdict placeOther(File src, String sha1, String ext, boolean move) throws IOException {
+        File dest = new File(saveDir, "inbox_" + sha1.substring(0, 12) + "." + ext);
+        return moveInto(src, dest, move, Page.t(lang, "okGame"));
+    }
+
     private Verdict placeUnchecked(File src, String sha1, String name, String langHint, boolean move) throws IOException {
-        if (src.length() != ROM_SIZE) return new Verdict(false, Page.t(lang, "notRom"));
+        long size = src.length();
+        if (size == GB_SIZE || size == GBC_SIZE) {
+            if (!isPokemonGb(src)) return new Verdict(false, Page.t(lang, "notRom"));
+            return placeOther(src, sha1, size == GB_SIZE ? "gb" : "gbc", move);
+        }
+        if (size != ROM_SIZE) return new Verdict(false, Page.t(lang, "notRom"));
         byte[] h = new byte[16];
         try (RandomAccessFile r = new RandomAccessFile(src, "r")) {
             r.seek(0xA0);
@@ -535,7 +900,8 @@ final class RomInbox implements Runnable {
         }
         String title = new String(h, 0, 12, "ISO-8859-1");
         String code = new String(h, 12, 4, "ISO-8859-1");
-        if (!title.equals("POKEMON FIRE")) return new Verdict(false, Page.t(lang, "notFireRed"));
+        if (!title.startsWith("POKEMON")) return new Verdict(false, Page.t(lang, "notRom"));
+        if (!title.equals("POKEMON FIRE")) return placeOther(src, sha1, "gba", move);
         File dest;
         String okText;
         String l = languageOf(code, name, langHint);
@@ -565,6 +931,10 @@ final class RomInbox implements Runnable {
             dest = new File(dir, l.equals("pt") ? "firered_ptbr.gba" : "firered_" + l + ".gba");
             okText = Page.t(lang, "okLang") + " (" + l.toUpperCase(Locale.ROOT) + ")";
         }
+        return moveInto(src, dest, move, okText);
+    }
+
+    private Verdict moveInto(File src, File dest, boolean move, String okText) throws IOException {
         File tmp = new File(dest.getPath() + ".part");
         if (move) {
             if (!src.renameTo(tmp)) copy(src, tmp);
@@ -618,6 +988,14 @@ final class RomInbox implements Runnable {
 
     // ------------------------------------------------------- storage scan
 
+    static boolean isRomCandidate(String name, long size) {
+        String n = name.toLowerCase(Locale.ROOT);
+        if (n.endsWith(".gba")) return size == ROM_SIZE;
+        if (n.endsWith(".gbc")) return size == GBC_SIZE || size == GB_SIZE;
+        if (n.endsWith(".gb")) return size == GB_SIZE || size == GBC_SIZE;
+        return false;
+    }
+
     private boolean hasAllFiles() {
         if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
         return true;
@@ -646,7 +1024,7 @@ final class RomInbox implements Runnable {
         });
     }
 
-    /** Every .gba of ROM size in shared storage that was not looked at yet. */
+    /** Every .gb / .gbc / .gba of ROM size in shared storage not looked at yet. */
     private void scanStorage() {
         File root = Environment.getExternalStorageDirectory();
         if (root == null || saveDir == null) return;
@@ -667,7 +1045,7 @@ final class RomInbox implements Runnable {
                     if (depth < 6 && !n.startsWith(".") && !(depth == 0 && n.equals("Android"))) {
                         todo.add(new Object[] { f, depth + 1 });
                     }
-                } else if (n.toLowerCase(Locale.ROOT).endsWith(".gba") && f.length() == ROM_SIZE) {
+                } else if (isRomCandidate(n, f.length())) {
                     String key = f.getAbsolutePath();
                     Long when = seen.get(key);
                     if (when != null && when == f.lastModified()) continue;

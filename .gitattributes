@@ -1,0 +1,6 @@
+# Keep shell scripts runnable on Linux/macOS,
+# whatever core.autocrlf the clone uses (a Windows checkout once turned the
+# whole tree into CRLF noise).
+*.sh       text eol=lf
+*.command  text eol=lf
+gradlew    text eol=lf

@@ -5,7 +5,7 @@ local S = require("tests.harness").suite("rom import from archives")
 local check, eq = S.check, S.eq
 
 local RomArchive = require("src.import.RomArchive")
-local RomImporter = require("src.import.RomImporter")
+local RomImport = require("src.import.RomImport")
 
 local KIND_7Z = "7z\188\175\39\28"
 local zipProbe = RomArchive._zipProbeBytes()
@@ -207,7 +207,7 @@ love.data.encode = function(_, _, digest)
 end
 
 local function freshImporter(extra)
-  local ri = setmetatable({ tab = "red", workState = nil }, RomImporter)
+  local ri = setmetatable({ tab = "red", workState = nil }, RomImport)
   for k, v in pairs(extra or {}) do ri[k] = v end
   return ri
 end
@@ -262,7 +262,7 @@ ri:filedropped(fakeFile("/tmp/packs/cart-pack.zip", userArchive))
 check(started ~= nil, "a game-tab zip holding a cart routes to startData")
 if started then
   eq(started.data, userArchive, "startData receives the archive payload (it unwraps)")
-  eq(started.name, "/tmp/packs/cart-pack.zip", "and the dropped path for display")
+  eq(started.name, "cart-pack.zip", "and the dropped file name for display")
 end
 
 ri = freshImporter({ tab = "red" })

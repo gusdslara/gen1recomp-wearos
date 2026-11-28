@@ -46,8 +46,9 @@ direto), textos de créditos (a equipe de localização muda por país) e casos 
 - No start, o idioma do relógio escolhe a receita (`pt` → `recipe_ptbr.json`,
   `es` → `recipe_es_fanpatch.json`, `fr` → `recipe_fr.json`, `it` → `recipe_it.json`).
   As receitas vão em todo build (`game.love/watchlang/`).
-- A ROM do idioma é procurada em `idioma/` (pasta do save, via `adb push`, ou dentro do
-  `game.love` nos builds debug, que empacotam `rom-sources/`). Nomes aceitos:
+- A ROM do idioma é procurada em `idioma/` da pasta do save: o jogador a envia como a ROM
+  do jogo (tela "Envie a ROM" ou app do celular) ou via `adb push`. Nenhum build leva ROM.
+  Nomes aceitos:
   `firered_ptbr.gba` (ou `firered_pt.gba`), `firered_es.gba`, `firered_fr.gba`, `firered_it.gba`.
 - Na primeira vez decodifica os textos (descarta endereços que caem em lixo ou que usam
   placeholders que o motor não conhece) e salva um cache em `watchlang-cache/<idioma>/`;

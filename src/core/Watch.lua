@@ -44,6 +44,7 @@ Watch.config = {
   spinGap = 0.4,       -- max seconds between the steps of one spin
   twoTapGap = 0.6,     -- max seconds between two-finger taps
   threeTapGap = 0.6,   -- max seconds between the two three-finger taps (3D)
+  menuHold = 0.6,      -- two fingers held still this long open the drawer
   voxelLevel = 2,      -- 3D camera when switched on: 1 LOW, 2 MID, 3 HIGH
   runDelay = 0.20,     -- direction must be held this long before running
   alwaysRun = false,   -- true = hold B whenever walking in the overworld

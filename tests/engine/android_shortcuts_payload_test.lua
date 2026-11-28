@@ -27,10 +27,10 @@ check(game == "gold", "LaunchOptions resolves intent game from love.system.getLa
 local gameCli, slotCli = LaunchOptions.resolve({ "--game=red" })
 check(gameCli == "red", "CLI --game flag overrides intent game")
 
--- 2. Verify RomImporter.syncAndroidShortcuts ranking and 4-item cap
-local RomImporter = require("src.import.RomImporter")
+-- 2. Verify RomImport.syncAndroidShortcuts ranking and 4-item cap
+local RomImport = require("src.import.RomImport")
 
-local originalIsReady = RomImporter.isReady
+local originalIsReady = RomImport.isReady
 local capturedShortcuts = nil
 
 love.system.updateShortcuts = function(versions)
@@ -39,12 +39,12 @@ love.system.updateShortcuts = function(versions)
 end
 
 -- Mock isReady
-RomImporter.isReady = function(v)
+RomImport.isReady = function(v)
   return v == "red" or v == "gold" or v == "blue" or v == "yellow"
     or v == "silver" or v == "crystal" or v == "firered" or v == "leafgreen"
 end
 
-local ok = RomImporter.syncAndroidShortcuts("gold")
+local ok = RomImport.syncAndroidShortcuts("gold")
 check(ok == true, "syncAndroidShortcuts returns true on Android")
 check(#capturedShortcuts == 4, "syncAndroidShortcuts caps at 4 items")
 check(capturedShortcuts[1] == "gold", "activeVersion 'gold' is placed first")
@@ -53,12 +53,12 @@ check(capturedShortcuts[2] == "red" and capturedShortcuts[3] == "blue"
   "the rest follow GameVersion.ORDER until the cap")
 
 capturedShortcuts = nil
-RomImporter.syncAndroidShortcuts("silver")
+RomImport.syncAndroidShortcuts("silver")
 check(#capturedShortcuts == 4, "a fifth ready game does not widen the payload")
 check(capturedShortcuts[1] == "silver", "activeVersion 'silver' is placed first")
 
 capturedShortcuts = nil
-RomImporter.syncAndroidShortcuts("crystal")
+RomImport.syncAndroidShortcuts("crystal")
 check(#capturedShortcuts == 4, "nor does a sixth")
 check(capturedShortcuts[1] == "crystal", "activeVersion 'crystal' is placed first")
 check(capturedShortcuts[2] == "red" and capturedShortcuts[3] == "blue"
@@ -66,29 +66,29 @@ check(capturedShortcuts[2] == "red" and capturedShortcuts[3] == "blue"
   "and the rest still follow GameVersion.ORDER until the cap")
 
 capturedShortcuts = nil
-RomImporter.syncAndroidShortcuts("firered")
+RomImport.syncAndroidShortcuts("firered")
 check(#capturedShortcuts == 4, "firered shortcut sync caps at 4")
 check(capturedShortcuts[1] == "firered", "activeVersion 'firered' is placed first")
 
 capturedShortcuts = nil
-RomImporter.syncAndroidShortcuts("leafgreen")
+RomImport.syncAndroidShortcuts("leafgreen")
 check(#capturedShortcuts == 4, "leafgreen shortcut sync caps at 4")
 check(capturedShortcuts[1] == "leafgreen", "activeVersion 'leafgreen' is placed first")
 
 -- Test with subset of ready games (e.g. only Red and Gold)
-RomImporter.isReady = function(v)
+RomImport.isReady = function(v)
   return v == "red" or v == "gold"
 end
 
 capturedShortcuts = nil
-RomImporter.syncAndroidShortcuts("red")
+RomImport.syncAndroidShortcuts("red")
 check(#capturedShortcuts == 2, "syncAndroidShortcuts only includes ready ROMs")
 check(capturedShortcuts[1] == "red" and capturedShortcuts[2] == "gold", "ready ROMs correctly passed")
 
 -- Test on non-Android platform (safe no-op)
 love.system.getOS = function() return "Linux" end
 capturedShortcuts = nil
-local nonAndroidOk = RomImporter.syncAndroidShortcuts("red")
+local nonAndroidOk = RomImport.syncAndroidShortcuts("red")
 check(nonAndroidOk == false, "syncAndroidShortcuts safely no-ops on non-Android")
 check(capturedShortcuts == nil, "no shortcuts updated on non-Android")
 
@@ -96,7 +96,7 @@ check(capturedShortcuts == nil, "no shortcuts updated on non-Android")
 check(type(love.handlers.intent_game) == "function", "main.lua defines love.handlers.intent_game")
 
 -- Restore
-RomImporter.isReady = originalIsReady
+RomImport.isReady = originalIsReady
 if savedOS then
   love.system.getOS = savedOS
 else

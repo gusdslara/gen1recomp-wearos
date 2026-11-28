@@ -17,6 +17,13 @@
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
   <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+  <!-- ... or open the watch's own Wi-Fi network (LocalOnlyHotspot) where
+       there is no router: long press on the "send the ROM" screen -->
+  <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+  <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES"
+      android:usesPermissionFlags="neverForLocation" />
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
+      android:maxSdkVersion="32" />
   <!-- ... and find a .gba copied anywhere on the watch.  On Wear OS 4+ other
        apps' files need "All files access", which the user grants from the
        waiting screen (or: adb shell appops set com.wearports.firered
@@ -45,7 +52,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:launchMode="singleTask"
         android:resizeableActivity="true"
-        android:screenOrientation="unspecified"
+        android:screenOrientation="portrait"
         android:theme="@style/WearGameTheme">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
@@ -63,6 +70,7 @@
          display, so it never actually starts. -->
     <activity
         android:name="org.love2d.android.GameActivity$SecondaryActivity"
+            android:screenOrientation="portrait"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode"
         android:excludeFromRecents="true"
         android:exported="false"

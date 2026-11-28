@@ -5,7 +5,6 @@ local T = require("tests.harness")
 local check, eq = T.check, T.eq
 local Theme = require("src.ui.kit.Theme")
 local Manifest = require("src.mods.Manifest")
-local LauncherMods = require("src.mods.LauncherMods")
 
 local function decode(s)
   local cps, i, n = {}, 1, #s
@@ -163,28 +162,5 @@ local leftCalls = font.calls
 check(leftCalls <= 40,
   ("ellipsizeLeft on a 20000-byte string makes at most 40 getWidth calls (made %d)"):format(leftCalls))
 eq(cutL, oldEllipsizeLeft(font, long, 300), "the long-string left cut matches the reference")
-
-do
-  local readme = "\n\n   # Big Mod   \n\nInstall it.\nmore"
-  local m = Manifest.validate({ id = "readme", name = "Readme Mod", version = "1.0.0",
-    entry = "m.lua", description = readme })
-  local row = LauncherMods.deriveList({ m }, { mods = {} })[1]
-  eq(row.description, "# Big Mod", "the row keeps the first non-blank line, trimmed")
-  eq(row.manifest.description, readme, "the manifest keeps the full description")
-
-  local wall = "  " .. string.rep("\227\131\157", 400)
-  local m2 = Manifest.validate({ id = "wall", name = "Wall", version = "1.0.0",
-    entry = "m.lua", description = wall })
-  local row2 = LauncherMods.deriveList({ m2 }, { mods = {} })[1]
-  check(#row2.description <= 300 and #row2.description >= 297,
-    ("a one-line wall of text is capped near 300 bytes for the row (got %d)"):format(#row2.description))
-  check(pcall(decode, row2.description), "the capped row text is still valid UTF-8")
-  eq(row2.description, wall:sub(3, #row2.description + 2), "the cap keeps a prefix")
-
-  local m3 = Manifest.validate({ id = "short", name = "Short", version = "1.0.0",
-    entry = "m.lua", description = "Adds a run button." })
-  eq(LauncherMods.deriveList({ m3 }, { mods = {} })[1].description,
-    "Adds a run button.", "a short description is unchanged")
-end
 
 T.finish("ui_kit_ellipsize_cost")

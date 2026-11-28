@@ -178,21 +178,6 @@ eq(rejected, nil, "mismatched selection is rejected")
 check(tostring(why):find("N64 ROM (.z64/.v64/.n64)", 1, true) ~= nil,
   "normalization failure explains the selected format")
 
-love.filesystem.write("mods/launcher_needs/manifest.json", ([[{
-  "id":"launcher_needs","name":"Launcher Needs","version":"1.0.0",
-  "entry":"main.lua","required_imports":[{"id":"source","name":"Source ROM",
-  "file":"source.bin","md5":"%s"}]
-}]]):format(DIGEST))
-love.filesystem.write("mods/launcher_needs/main.lua", "return function(mod) end")
-local launcherRows = require("src.mods.LauncherMods").list()
-eq(#launcherRows, 1, "launcher keeps a mod with a missing required import visible")
-eq(launcherRows[1].missingRequiredImports, 1,
-  "launcher row carries the missing import count")
-eq(launcherRows[1].status, "needs_import",
-  "missing import changes Ready to Import required")
-check(launcherRows[1].statusDetail:find("Source ROM", 1, true) ~= nil,
-  "launcher warning names the missing file")
-
 local function memfs(files)
   return {
     read = function(path) return files[path] end,

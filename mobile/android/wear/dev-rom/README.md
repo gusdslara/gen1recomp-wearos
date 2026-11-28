@@ -1,12 +1,16 @@
-# ROM de desenvolvimento
+# dev-rom (não é mais usada pelos builds)
 
-Coloque aqui o seu **Pokémon FireRed (USA) v1.0** (`.gba`,
-SHA-1 `41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc`).
+**Nenhum build leva ROM**, nem o debug. Esta pasta não entra no `game.love` nem no APK,
+mesmo que tenha um `.gba` dentro (`*.gba` continua no `.gitignore`).
 
-Os builds **debug** do módulo `:wear` empacotam esse arquivo dentro do
-`game.love` (em `devrom/`). No primeiro start o relógio importa a ROM sozinho,
-sem launcher e sem `adb push`, e depois abre direto no jogo.
+Para testar num relógio de desenvolvimento, mande a sua **Pokémon FireRed (USA) v1.0**
+(`.gba`, SHA-1 `41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc`) como um jogador faria: pela tela
+"Envie a ROM" (Wi-Fi, rede do relógio ou app do celular) ou com `adb push` na pasta de
+arquivos do app:
 
-- Builds **release** nunca incluem a ROM.
-- `*.gba` está no `.gitignore`, então ela não vai para o repositório.
-- Para gerar um debug sem a ROM: `gradlew :wear:assembleDebug -PwearNoRom`.
+```bat
+adb push "FireRed.gba" /sdcard/Android/data/com.wearports.firered/files/save/pokemon-love2d/
+```
+
+No próximo start (ou na hora, se a tela de espera estiver aberta) o relógio importa a ROM
+e entra no jogo.
