@@ -10,6 +10,11 @@
   <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
   <uses-permission android:name="android.permission.VIBRATE" />
+  <!-- Game transfer keeps running with the screen off or locked
+       (RomInbox$KeepAlive: a partial wake lock and a Wi-Fi lock) -->
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
   <!-- FRLG online (Union Room relay) and the mod catalog are plain sockets -->
   <uses-permission android:name="android.permission.INTERNET" />
   <!-- "Send the ROM" screen (RomInbox.java): turn Wi-Fi on and serve the
@@ -42,6 +47,11 @@
     <meta-data
         android:name="com.google.android.wearable.standalone"
         android:value="true" />
+
+    <service
+        android:name="com.wearports.firered.RomInbox$KeepAlive"
+        android:exported="false"
+        android:foregroundServiceType="dataSync" />
 
     <activity
         android:name="com.wearports.firered.WearGameActivity"
