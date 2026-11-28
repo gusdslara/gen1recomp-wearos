@@ -1645,6 +1645,22 @@ function SaveData.listSlots(version)
   return listSlotsIn(version)
 end
 
+-- When a slot's save file was last written (seconds since the epoch), or nil
+-- when it has none.  The launcher shell (src/shell/Library.lua) orders the
+-- saves by it and opens the most recent one.
+function SaveData.slotModtime(version, slotId, injectedFs)
+  version = version or GameVersion.get()
+  if not knownVersion(version) then return nil end
+  local fs = persistFs(injectedFs)
+  local main, bak, tmp = slotNames(version, slotId)
+  if not main then return nil end
+  for _, name in ipairs({ main, tmp, bak }) do
+    local ok, info = pcall(fs.getInfo, name)
+    if ok and type(info) == "table" and info.modtime then return info.modtime end
+  end
+  return nil
+end
+
 local function readSlotSourceIn(key, slotId, injectedFs)
   if type(slotId) ~= "string" then return nil end
   local fs = persistFs(injectedFs)

@@ -82,13 +82,9 @@ for _, state in ipairs({ "game", "launcher", "editor" }) do
   eq(stats.markers, 0, "NX " .. state .. " writes no launcher handoff")
   eq(stats.platform, 0, "NX " .. state .. " bypasses platform veto")
   eq(stats.editor, 0, "NX " .. state .. " bypasses editor veto")
-  eq(stats.splash, 1, "NX " .. state .. " releases splash")
-  if state ~= "game" then
-    eq(stats.theme, 1, "NX " .. state .. " releases launcher theme")
-    eq(stats.observe, 1, "NX " .. state .. " observes launcher window")
-    eq(stats.flush, 1, "NX " .. state .. " flushes launcher window")
-    eq(env.Importer._themeVideo, nil, "NX " .. state .. " drops theme reference")
-  end
+  -- the launcher shell holds no video, splash or window state to release
+  eq(stats.splash, 0, "NX " .. state .. " has no launcher splash to release")
+  eq(stats.theme, 0, "NX " .. state .. " has no launcher theme video")
   eq(callbacks.dispatch(), 0, "NX " .. state .. " accepts repeated quit")
   eq(stats.joins, 1, "NX " .. state .. " repeated quit keeps teardown idempotent")
 end

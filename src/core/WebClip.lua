@@ -34,14 +34,13 @@ function WebClip.spec(version, cartId)
   if not info then return nil end
 
   local title = WEB_CLIP_TITLES[version] or info.displayName
-  local artPath = "assets/labels/" .. tostring(version) .. ".png"
   if cartId then
     local ok, cart = pcall(CartStore.get, cartId)
     if not ok or type(cart) ~= "table" or cart.base ~= version then return nil end
     title = cart.title or cart.id
     local artOk, bytes = pcall(CartStore.labelArt, cartId)
     if not artOk or type(bytes) ~= "string" or bytes == "" then
-      bytes = fileBytes(artPath)
+      bytes = nil
     end
     return {
       title = cleanLabel(title),
@@ -54,7 +53,7 @@ function WebClip.spec(version, cartId)
   return {
     title = cleanLabel(title),
     url = LaunchOptions.uriFor(version),
-    icon = fileBytes(artPath),
+    icon = nil,
   }
 end
 

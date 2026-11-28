@@ -19,6 +19,8 @@
 --   two-finger swipe left / right   L / R
 --   three-finger double tap         3D on/off (Voxel Diorama; TILT without it)
 --   four-finger tap                 diagnostics overlay on/off
+--   two fingers held still          the launcher's drawer: saves, new game,
+--                                   games, send a game (src/shell/Overlay.lua)
 --   bezel / crown (Java side)       menus, battle, text: up/down
 --                                   overworld: camera zoom
 --   hardware Back (Java side)       START
@@ -303,6 +305,22 @@ function WG:tick()
   local cfg = Watch.config
   local _, _, R = screen()
   local p = self.primary and self.touches[self.primary]
+
+  -- two fingers held still: the launcher shell's drawer (src/shell/Overlay)
+  local two = self.two
+  if two and not two.done and not two.fingers and not two.running
+      and t - two.t0 >= (cfg.menuHold or 0.6) then
+    local dx = (two.cx or two.cx0) - two.cx0
+    local dy = (two.cy or two.cy0) - two.cy0
+    if math.abs(dx) < cfg.swipe * R and math.abs(dy) < cfg.swipe * R then
+      two.done = true
+      local okO, Overlay = pcall(require, "src.shell.Overlay")
+      if okO and Overlay.open then
+        Overlay.open() -- resets this module's touches too
+        return
+      end
+    end
+  end
 
   -- scheduled releases
   for tag, at in pairs(self.pending) do

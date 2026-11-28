@@ -292,6 +292,17 @@ end
 --     option exactly once and keeps #785's promise of landing in the
 --     launcher, whatever put the game on screen this time.
 local launchedIntoGame = false
+-- the shell drawer's Exit: quit for real instead of returning to the launcher
+local shellQuitting = false
+-- The shell's in-game drawer, once loaded (src/shell/Overlay.lua).
+local function drawer()
+  local o = package.loaded["src.shell.Overlay"]
+  return o
+end
+local function drawerOpen()
+  local o = package.loaded["src.shell.Overlay"]
+  return o ~= nil and o.isOpen()
+end
 local RELAUNCH_MARKER = "relaunch_to_launcher.txt"
 local launchOptionsSuppressed = false
 local quitToLauncher = false
@@ -564,29 +575,28 @@ function closeSkinStudio()
   end
 end
 
+-- The launcher is this fork's own shell (src/shell/Shell.lua; LICENSE.MD
+-- term 2 excludes the upstream launcher).  A cold start lets it decide
+-- (inbox / straight into the only game / the game list); coming back from a
+-- game opens the screen asked for, or the game list.
+--   launcherOpts.initialTab  "games" | "inbox" | "about" | a game id
+--   launcherOpts.shell       { boot = version, slot, newGame } or { screen }
+--   launcherOpts.coldStart   true on a fresh launch
+local SHELL_SCREENS = { games = true, inbox = true, about = true }
+
 local function makeLauncher(launcherOpts)
-  require("src.import.LauncherWindow").activate()
-  local RomImporter = require("src.import.RomImporter")
-  local forceImport = os.getenv("POKEPORT_FORCE_IMPORT") == "1"
-  return RomImporter.new(function(version, cartId, opts)
-    require("src.import.LauncherWindow").observe(0)
-    require("src.import.LauncherWindow").flush()
+  launcherOpts = launcherOpts or {}
+  local shellOpts = type(launcherOpts.shell) == "table" and launcherOpts.shell or nil
+  if not shellOpts and not launcherOpts.coldStart then
+    local tab = launcherOpts.initialTab
+    shellOpts = { screen = SHELL_SCREENS[tab] and tab or "games" }
+  end
+  return require("src.shell.Shell").new(function(version, cartId, opts)
     Importer = nil
-    local onBoot = launcherOpts and launcherOpts.onBoot
+    local onBoot = launcherOpts.onBoot
     if onBoot and onBoot(version, cartId, opts) then return end
     bootGame(version, cartId, opts)
-  end, {
-    launcher = true,
-    forceImport = forceImport,
-    initialTab = launcherOpts and launcherOpts.initialTab or nil,
-    invite = launcherOpts and launcherOpts.invite or nil,
-    onEditSave = openEditor,
-    onEditTouchControls = openTouchControlsEditor,
-    -- Skin Studio owns a touch-first layout as well as the desktop workspace.
-    -- Keep the compatibility predicate so external hosts using it still work.
-    onOpenSkinStudio = require("src.ui.SkinStudio").available_desktop()
-      and openSkinStudio or nil,
-  })
+  end, shellOpts)
 end
 
 local deferredLaunchRequest
@@ -617,15 +627,12 @@ local function rebuildLauncherInProcess(opts)
 
   applySavedOrientation()
 
-  local preload = require("src.mods.LauncherMods").translationStrings()
-  if preload then require("src.core.Strings").load({ strings = preload }) end
-
   if love.window and love.window.setTitle then
     local Version = require("src.core.Version")
     love.window.setTitle(Version.title("Gen 1 Recompilation Project"))
   end
 
-  Importer = makeLauncher({ initialTab = opts.tab, invite = opts.invite })
+  Importer = makeLauncher({ initialTab = opts.tab, shell = opts.shell })
   if Importer.ignoreReturningPointer then
     Importer:ignoreReturningPointer()
   end
@@ -639,7 +646,8 @@ local function returnToLauncher(opts)
     return rebuildLauncherInProcess(opts)
   end
   quitToLauncher = true
-  local handoff = { tab = opts.tab, invite = opts.invite, request = opts.request }
+  local handoff = { tab = opts.tab, invite = opts.invite, request = opts.request,
+                    shell = opts.shell }
   local okEncode, body = pcall(require("src.core.SaveSerializer").encode, handoff)
   pcall(love.filesystem.write, RELAUNCH_MARKER, okEncode and body or "return {}\n")
 
@@ -667,14 +675,30 @@ function bootGame(version, cartId, opts)
     require("src.core.SaveData").persistenceFs())
   if recoveryNotice then require("src.core.Logger").warn("%s", recoveryNotice) end
   if not recovered then
-    Importer = makeLauncher({ initialTab = "box" })
-    Importer._boxState = nil
-    require("src.import.BoxPanel").refresh(Importer).notice = recoveryError
+    require("src.core.Logger").error("save recovery failed: %s", tostring(recoveryError))
+    Importer = makeLauncher({ initialTab = "games" })
     return
   end
   pcall(function()
     require("src.online.Trade").hostIsLive = function() return true end
   end)
+  -- WEAROS-PATCH: the translation mod matching the watch's language (before
+  -- the mod loader reads options) and, for FireRed, the game's own text from
+  -- a same-language ROM on the watch (src/core/WatchTranslate.lua)
+  if require("src.core.Watch").active() then
+    local v = version or "firered"
+    pcall(function() require("src.core.WatchText").applyTranslationMods(v) end)
+    pcall(function() require("src.core.WatchTranslate").start(v) end)
+  end
+  -- the launcher shell's in-game drawer leaves the game through here
+  require("src.shell.Overlay").host = {
+    leave = function(shellOpts) pendingLauncherReturn = { shell = shellOpts,
+      tab = shellOpts and shellOpts.screen or nil } end,
+    quit = function()
+      shellQuitting = true
+      love.event.quit()
+    end,
+  }
   -- The launcher hands us the chosen game (Red / Blue / Yellow / Gold);
   -- scripted and headless runs fall back to POKEPORT_VERSION, then Red.
   -- Set the active version and overlay its extracted cache BEFORE anything
@@ -726,12 +750,6 @@ function bootGame(version, cartId, opts)
   if GameVersion.generation() == 3 then
     Game = require("src.core.Game3").new()
     Game.returnToLauncher = function(o) pendingLauncherReturn = o or {} end
-    -- WEAROS-PATCH: EXIT on the watch closes the app; no launcher behind it
-    if require("src.core.Watch").active() then
-      Game.returnToLauncher = function()
-        if love.event and love.event.quit then love.event.quit() end
-      end
-    end
     Game:load(loadOpts)
   elseif GameVersion.generation() == 2 then
     Game = require("src.core.Game2").new()
@@ -772,7 +790,7 @@ end
 local function showLauncher(version)
   LaunchOptions.pendingTab = version
   if not Importer then
-    Importer = makeLauncher({ initialTab = version })
+    Importer = makeLauncher({ initialTab = version and "inbox" or "games" })
   end
 end
 
@@ -792,9 +810,7 @@ local function autoUpdateMods(request, tab)
 end
 
 local function launcherBusy()
-  return launcherSplash ~= nil or Importer ~= nil and (Importer._updateAll ~= nil
-    or Importer._modInstall ~= nil or Importer._cartInstall ~= nil
-    or Importer._autoUpdateAll ~= nil)
+  return Importer ~= nil and Importer.job ~= nil and Importer.job:busy()
 end
 
 local function startLaunchRequest(request)
@@ -805,9 +821,12 @@ local function startLaunchRequest(request)
   end
 
   if Game then
-    -- WEAROS-PATCH: the watch is already in its one game; a repeated launch
-    -- intent must not tear it down into the launcher
-    if require("src.core.Watch").active() then return true end
+    -- WEAROS-PATCH: a repeated launch intent of the game already running
+    -- (the watch re-sends its launch intent) must not tear it down
+    if require("src.core.Watch").active()
+        and request.game == require("src.core.GameVersion").get() then
+      return true
+    end
     returnToLauncher({ request = request })
     return true
   end
@@ -819,7 +838,7 @@ local function startLaunchRequest(request)
     return true
   end
 
-  local RomImporter = require("src.import.RomImporter")
+  local RomImport = require("src.import.RomImport")
   Importer = nil
   if Prelaunch then return true end
 
@@ -836,7 +855,7 @@ local function startLaunchRequest(request)
     cartId = request.cart
   end
 
-  if not RomImporter.isReady(version) then
+  if not RomImport.isReady(version) then
     showLauncher(version)
     autoUpdateMods(request)
     return true
@@ -848,22 +867,8 @@ local function startLaunchRequest(request)
     bootGame(version, cartId)
   end
 
-  local function bootAfterMods()
-    if not wantsModUpdate(request) then return bootShortcut() end
-    Importer = makeLauncher({ initialTab = "mods",
-      onBoot = function(v, c, opts)
-        if v ~= version or c ~= cartId or opts ~= nil then return false end
-        bootShortcut()
-        return true
-      end })
-    Importer:autoUpdateAll(function(result)
-      if not (result.ok or result.cancelled or result.skipped) then return end
-      require("src.import.LauncherWindow").observe(0)
-      require("src.import.LauncherWindow").flush()
-      Importer = nil
-      bootShortcut()
-    end)
-  end
+  -- mod updates were a feature of the upstream launcher; the shell has none
+  local function bootAfterMods() return bootShortcut() end
 
   Prelaunch = require("src.core.Prelaunch").new({
     version = version,
@@ -951,7 +956,7 @@ function love.load(args)
     return
   end
 
-  local RomImporter = require("src.import.RomImporter")
+  local RomImport = require("src.import.RomImport")
   local resolvedLaunch = LaunchOptions.resolveRequest(arg, args)
   local forceImport = os.getenv("POKEPORT_FORCE_IMPORT") == "1"
   local importPath = os.getenv("POKEPORT_IMPORT_ROM")
@@ -961,7 +966,7 @@ function love.load(args)
   local scriptedVersion = os.getenv("POKEPORT_VERSION")
     or resolvedLaunch.game
     or "red"
-  local ready = RomImporter.isReady(scriptedVersion)
+  local ready = RomImport.isReady(scriptedVersion)
   -- Scripted / headless runs have to reach the game with no human pressing
   -- Play: an autopilot, a frame driver, an import-only build step, or an
   -- explicit ROM path all bypass the interactive launcher and keep today's
@@ -985,39 +990,25 @@ function love.load(args)
   local relaunched = handoff ~= nil
   if relaunched and os.getenv("POKEPORT_DRIVER") then scripted = nil end
 
-  -- WEAROS-PATCH: the watch opens like a native game.  There is no launcher
-  -- to come back to, so a stale relaunch marker (left by an older build that
-  -- restarted into it on close) is ignored; and a development build that
-  -- carries the ROM imports it on its own instead of showing the launcher;
-  -- a release build waits on a round screen for the ROM to be copied over.
+  -- WEAROS-PATCH: the watch opens like a native app, through the shell's
+  -- cold start (send a game / straight into the only game / the game list).
+  -- A stale relaunch marker (left by an older build that restarted into the
+  -- upstream launcher on close) is ignored, and so is a launch intent for a
+  -- game that is not imported.
   if require("src.core.Watch").active() and not scripted then
     relaunched, handoff = false, nil
-    local version = resolvedLaunch.game or "firered"
-    resolvedLaunch.game = version
-    resolvedLaunch.launcher = false
-    -- the translation mod matching the watch's language, before mods load
-    pcall(function() require("src.core.WatchText").applyTranslationMods(version) end)
-    -- the game's own text in the watch's language, when that language's
-    -- FireRed ROM is on the watch (src/core/WatchTranslate.lua)
-    pcall(function() require("src.core.WatchTranslate").start(version) end)
-    if not RomImporter.isReady(version) then
-      -- first run: wait on a round screen for the player's ROM (Wi-Fi page,
-      -- watch network, phone app, storage or adb push), import it, then boot
-      Importer = require("src.core.WatchBoot").start(RomImporter,
-        function(v)
-          Importer = nil
-          launchedIntoGame = true
-          bootGame(v or version)
-        end)
-      return
+    if resolvedLaunch.game and not RomImport.isReady(resolvedLaunch.game) then
+      resolvedLaunch.game = nil
     end
+    resolvedLaunch.launcher = false
   end
 
   if scripted then
     if forceImport or not ready then
-      -- The importer detects the dropped/loaded ROM's version by SHA-1 and
-      -- passes it to onComplete; boot that version.
-      Importer = RomImporter.new(function(version)
+      -- The import detects the ROM's version by SHA-1 and passes it on; boot
+      -- that version (or just quit for an import-only build step).
+      local job
+      job = RomImport.new(function(version)
         if os.getenv("POKEPORT_IMPORT_ONLY") == "1" then
           love.event.quit()
           return
@@ -1025,24 +1016,13 @@ function love.load(args)
         Importer = nil
         bootGame(version or scriptedVersion, nil, scriptedOpts)
       end)
-      if importPath then Importer:startPath(importPath) end
+      Importer = require("src.shell.Shell").headless(job)
+      if importPath then job:startPath(importPath) end
       return
     end
     local scriptedCart = os.getenv("POKEPORT_CART")
     bootGame(scriptedVersion, scriptedCart ~= "" and scriptedCart or nil, scriptedOpts)
     return
-  end
-
-  -- The launcher draws before any game boots, so the mod loader has not run
-  -- and Strings has no catalog.  Routing the launcher's text through Strings
-  -- (#767) only pays off if something fills that catalog this early, and no
-  -- restart could: the ordering is the same on every launch.  Read the
-  -- enabled mods' string catalogs -- data only, no entry chunk -- so a
-  -- translation reaches the launcher too.  The active game's loader replaces
-  -- this with the real merged catalog once a version boots.
-  do
-    local preload = require("src.mods.LauncherMods").translationStrings()
-    if preload then require("src.core.Strings").load({ strings = preload }) end
   end
 
   -- LAUNCH OPTIONS: skip the launcher and boot a game directly.
@@ -1067,22 +1047,17 @@ function love.load(args)
     LaunchOptions.pendingTab = resolvedLaunch.game
   end
 
-  -- Interactive: the launcher always runs.  Red, Blue, Yellow, and Gold are
-  -- each live: a column shows Play when that game's ROM is already imported,
-  -- or Choose ROM / drag-drop when it is not.  Any dropped .gb/.gbc is routed
-  -- by its SHA-1 (GameVersion.forSha1); pressing Play boots that game (Gold
-  -- goes to its own service owner, src/core/Game2.lua -- docs/gold-phase1.md).
-  -- Edit on a save row opens the bundled editor on that slot (openEditor).
+  -- Interactive: the launcher shell (src/shell/Shell.lua) decides -- send a
+  -- game on first run, straight into the only imported game, or the game
+  -- list.  A ROM picked or dropped is routed by its SHA-1 (GameVersion.forSha1)
+  -- and opens as soon as its import finishes.
   if not relaunched then
-    Importer = makeLauncher()
-    launcherSplash = require("src.import.LauncherSplash").new()
-    autoUpdateMods(resolvedLaunch,
-      not resolvedLaunch.game and "mods" or nil)
+    Importer = makeLauncher({ coldStart = true })
     return
   end
   Importer = makeLauncher({
     initialTab = type(handoff.tab) == "string" and handoff.tab or nil,
-    invite = type(handoff.invite) == "string" and handoff.invite or nil,
+    shell = type(handoff.shell) == "table" and handoff.shell or nil,
   })
   if Importer.ignoreReturningPointer then Importer:ignoreReturningPointer() end
   local driverPath = os.getenv("POKEPORT_DRIVER")
@@ -1131,7 +1106,6 @@ function love.update(dt)
     return
   end
   if Importer then
-    require("src.import.LauncherWindow").observe(dt)
     Importer._inputBlocked = splashBlocksInput()
     if driverCo and not Game then
       local ok, err = coroutine.resume(driverCo, Importer)
@@ -1148,6 +1122,13 @@ function love.update(dt)
     return Importer:update(dt)
   end
   if not Game then return end
+
+  -- the shell's in-game drawer: the game stays paused while it is open
+  if not (autopilot or driverCo) then
+    local o = require("src.shell.Overlay")
+    o.poll()
+    if o.isOpen() then return o.update(dt) end
+  end
 
   -- Scripted runs (autopilot / POKEPORT_DRIVER) observe and act exactly
   -- once per Game:update, so they must keep a 1:1 relationship with the
@@ -1218,15 +1199,10 @@ function love.draw()
     GameViewport.reset()
     return Prelaunch:draw()
   end
-  if Importer and Importer._watchImport then -- WEAROS-PATCH
-    GameViewport.reset()
-    return require("src.core.WatchBoot").draw(Importer)
-  end
   if Importer then
     GameViewport.reset()
     HostDisplay.beginFrame("launcher", Importer)
     local result = Importer:draw()
-    if launcherSplash then launcherSplash:draw() end
     HostDisplay.endFrame("launcher", Importer)
     return result
   end
@@ -1251,6 +1227,7 @@ function love.draw()
     end)
   end
   FrameProfiler.draw()
+  if drawerOpen() then drawer().draw() end
   HostDisplay.endFrame("game", Game)
 end
 
@@ -1262,6 +1239,8 @@ function love.keypressed(key, scancode, isrepeat)
   if Prelaunch then return Prelaunch:cancel() end
   if Importer then return Importer:keypressed(key) end
   if not Game then return end
+  if drawerOpen() then return drawer().keypressed(key) end
+  if require("src.shell.Overlay").gameKey(key) then return end
   if key == "f3" then
     return FrameProfiler.keypressed(key, Game, require("src.core.Input"))
   end
@@ -1273,6 +1252,7 @@ function love.keyreleased(key)
   if editorMode or TouchEditor or Studio then return end
   if Importer then return end
   if not Game then return end
+  if drawerOpen() then return end
   Game:keyreleased(key)
 end
 
@@ -1296,6 +1276,8 @@ function love.gamepadpressed(joystick, button)
   if Prelaunch then return Prelaunch:cancel() end
   if Importer then return Importer:gamepadpressed(joystick, button) end
   if not Game then return end
+  if drawerOpen() then return drawer().gamepadpressed(button) end
+  if require("src.shell.Overlay").gameButton(button) then return end
   Game:gamepadpressed(joystick, button)
 end
 
@@ -1317,6 +1299,7 @@ function love.gamepadreleased(joystick, button)
   if Studio then return Studio.gamepadreleased(joystick, button) end
   if Importer then return Importer:gamepadreleased(joystick, button) end
   if not Game then return end
+  if drawerOpen() then return end
   Game:gamepadreleased(joystick, button)
 end
 
@@ -1339,6 +1322,7 @@ function love.gamepadaxis(joystick, axis, value)
   if Studio then return Studio.gamepadaxis(joystick, axis, value) end
   if Importer then return Importer:gamepadaxis(joystick, axis, value) end
   if not Game then return end
+  if drawerOpen() then return drawer().gamepadaxis(axis, value) end
   Game:gamepadaxis(joystick, axis, value)
 end
 
@@ -1564,6 +1548,8 @@ function love.touchpressed(id, x, y, dx, dy, pressure)
     return Importer:touchpressed(id, x, y, dx, dy, pressure)
   end
   if not Game then return end
+  if drawerOpen() then return drawer().pointerPressed(id, x, y) end
+  require("src.shell.Overlay").observeTouch("pressed", id, x, y)
   Game:touchpressed(id, x, y, dx, dy, pressure)
 end
 
@@ -1579,6 +1565,8 @@ function love.touchmoved(id, x, y, dx, dy, pressure)
     return Importer:touchmoved(id, x, y, dx, dy, pressure)
   end
   if not Game then return end
+  if drawerOpen() then return drawer().pointerMoved(id, x, y) end
+  require("src.shell.Overlay").observeTouch("moved", id, x, y)
   Game:touchmoved(id, x, y, dx, dy, pressure)
 end
 
@@ -1594,6 +1582,8 @@ function love.touchreleased(id, x, y, dx, dy, pressure)
     return Importer:touchreleased(id, x, y, dx, dy, pressure)
   end
   if not Game then return end
+  if drawerOpen() then return drawer().pointerReleased(id, x, y) end
+  require("src.shell.Overlay").observeTouch("released", id, x, y)
   Game:touchreleased(id, x, y, dx, dy, pressure)
 end
 
@@ -1605,8 +1595,12 @@ function love.wheelmoved(x, y)
   end
   if TouchEditor then return end
   if Studio then return Studio.wheelmoved(x, y) end
-  if Importer then return end
+  if Importer then
+    if Importer.wheelmoved then Importer:wheelmoved(x, y) end
+    return
+  end
   if not Game then return end
+  if drawerOpen() then return drawer().wheelmoved(x, y) end
   -- WEAROS-PATCH: rotating bezel / crown scrolls menus, zooms the map
   local WatchGestures = package.loaded["src.core.WatchGestures"]
   if WatchGestures and WatchGestures.wheelmoved then
@@ -1676,6 +1670,10 @@ function love.mousepressed(x, y, button, istouch)
     if istouch then return end
     return EditorApp.mousepressed(x, y, button)
   end
+  if Game and drawerOpen() then
+    if not istouch and button == 1 then drawer().pointerPressed("mouse", x, y) end
+    return
+  end
   if mouseTouch then
     -- the mouse is standing in for a finger: the touch path owns it, and
     -- feeding the same press back in as a mouse pointer would double it
@@ -1702,6 +1700,10 @@ function love.mousereleased(x, y, button, istouch)
   if editorMode and EditorApp.mousereleased then
     return EditorApp.mousereleased(x, y, button)
   end
+  if Game and drawerOpen() then
+    if not istouch and button == 1 then drawer().pointerReleased("mouse", x, y) end
+    return
+  end
   if mouseTouch then
     if Game and button == 1 then Game:touchreleased("mouse", x, y) end
     return
@@ -1722,6 +1724,10 @@ function love.mousemoved(x, y, dx, dy, istouch)
   end
   if Importer then return Importer:mousemoved(x, y, dx, dy, istouch) end
   if editorMode then return end
+  if Game and drawerOpen() then
+    if not istouch then drawer().pointerMoved("mouse", x, y) end
+    return
+  end
   if mouseTouch then
     if Game and love.mouse.isDown(1) then Game:touchmoved("mouse", x, y) end
     return
@@ -1740,15 +1746,6 @@ function love.textinput(text)
 end
 
 function love.quit()
-  if launcherSplash then launcherSplash:release(); launcherSplash = nil end
-  if Importer and Importer._themeVideo then
-    pcall(Importer._themeVideo.release, Importer._themeVideo)
-    Importer._themeVideo = nil
-  end
-  if Importer then
-    require("src.import.LauncherWindow").observe(0)
-    require("src.import.LauncherWindow").flush()
-  end
   local osName = love.system and love.system.getOS and love.system.getOS()
   if osName == "NX" then
     FrameProfiler.finish()
@@ -1785,6 +1782,7 @@ function love.quit()
   local mobile = (osName == "Android" or osName == "iOS")
   local wouldReturnToLauncher = PlatformHooks.quitToLauncher(function()
     return Game and not Importer and not quitToLauncher and not scripted
+      and not shellQuitting
       and (mobile or not launchedIntoGame)
       and not require("src.core.Watch").active() -- WEAROS-PATCH: just exit
   end)

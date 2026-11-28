@@ -32,9 +32,13 @@ adb pull /sdcard/Android/data/com.wearports.firered/files/save/ firered-save-bac
 adb push firered-save-backup/save/. /sdcard/Android/data/com.wearports.firered/files/save/
 ```
 
+## New launcher
+
+This fork has its own launcher (the upstream one is proprietary and is not shipped). First launch shows *Send a game*; whatever supported ROM you send opens. With one game the app opens straight into its most recent save; with several, a game list. In game, hold **two fingers still** (or press F1 / gamepad Guide) for the drawer: saves, new game, games, send another game, About.
+
 ## Watch controls (summary)
 
-Swipe to walk (hold to keep walking, drag far to run), tap right half = **A**, left half = **B**, bottom = **START**, top = **SELECT** / **L** / **R**, rotate the bezel or crown to scroll menus or zoom the map, double tap with three fingers to toggle the 3D voxel view. Full table in the README.
+Swipe to walk (hold to keep walking, drag far to run), tap right half = **A**, left half = **B**, bottom = **START**, top = **SELECT** / **L** / **R**, rotate the bezel or crown to scroll menus or zoom the map, double tap with three fingers to toggle the 3D voxel view, hold two fingers still for the menu. Full table in the README.
 
 ## Legal
 

@@ -55,7 +55,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Gets the FireRed ROM onto the watch while the game waits for it
- * (src/core/WatchBoot.lua shows the round "send the ROM" screen).
+ * (src/shell/WatchInbox.lua shows the round "send a game" screen).
  *
  *  - Wi-Fi: brings Wi-Fi up (a watch paired to a phone keeps it off), runs a
  *    tiny HTTP server and publishes its URL plus a QR code of it.  A phone or
@@ -72,27 +72,30 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *    (Download/, Documents/, ...).  On Wear OS 4+ other apps' files are only
  *    visible with "All files access", which the watch screen offers to open.
  *
- * Whatever arrives is checked (FireRed header, SHA-1): the USA ROM goes to
- * the game's save folder, where WatchBoot imports it; a translated FireRed
- * goes to idioma/ for src/core/WatchTranslate.lua.  Every file is placed on
- * its own (an upload of several files is just several uploads).
+ * Whatever arrives is checked (size, cartridge header, SHA-1): a Game Boy,
+ * Game Boy Color or Game Boy Advance Pokémon ROM goes to the game's save
+ * folder, where the launcher shell (src/shell/Inbox.lua) imports it and Lua
+ * verifies its SHA-1; a translated FireRed goes to idioma/ for
+ * src/core/WatchTranslate.lua.  Every file is placed on its own (an upload
+ * of several files is just several uploads).
  *
  * Talks to Lua through two small files in getExternalFilesDir() (path in
  * POKEPORT_ROM_INBOX): rom_inbox_ctl.txt (Lua -> here: want, save folder,
  * permission requests, watch network on/off) and rom_inbox_status.txt (here
  * -> Lua: Wi-Fi, URL, QR, watch network, progress, messages).  Does nothing
- * unless Lua asks, and the thread ends once the game no longer needs a ROM.
+ * unless Lua asks; the thread stays parked (one small file read every few
+ * seconds) so the launcher can ask again for another game later.
  */
 final class RomInbox implements Runnable {
 
     private static final String TAG = "RomInbox";
     static final String USA_SHA1 = "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc";
     static final long ROM_SIZE = 16L * 1024 * 1024;
+    static final long GB_SIZE = 1024L * 1024;
+    static final long GBC_SIZE = 2L * 1024 * 1024;
     static final long MAX_UPLOAD = 64L * 1024 * 1024;
     /** Runtime permission request code for the watch network (see WearGameActivity). */
     static final int PERMISSION_REQUEST = 0x5A1;
-    /** Ends the thread when Lua never asks (game already imported). */
-    private static final long IDLE_EXIT_MS = 20000;
     /**
      * After a file is placed Lua starts importing and stops asking, but the
      * same send may still carry more files (the language ROMs): keep serving
@@ -181,16 +184,10 @@ final class RomInbox implements Runnable {
             } catch (Throwable e) {
                 Log.w(TAG, "tick", e);
             }
-            long now = System.currentTimeMillis();
-            if (done || (!everWanted && now - bornAt > IDLE_EXIT_MS)) {
-                stopAll();
-                writeStatus();
-                Log.d(TAG, "done");
-                return;
-            }
             try {
-                // while the ROM imports nothing is asked for: look in less often
-                Thread.sleep(serving() ? 600 : 2000);
+                // nothing asked for (the game is running, or a ROM imports):
+                // look in less often; the launcher may ask again any time
+                Thread.sleep(serving() ? 600 : 3000);
             } catch (InterruptedException e) {
                 stopAll();
                 return;
@@ -869,8 +866,33 @@ final class RomInbox implements Runnable {
         return v;
     }
 
+    /** A Game Boy / Game Boy Color Pokémon cartridge title (header at 0x134). */
+    private static boolean isPokemonGb(File src) throws IOException {
+        byte[] h = new byte[16];
+        try (RandomAccessFile r = new RandomAccessFile(src, "r")) {
+            r.seek(0x134);
+            r.readFully(h);
+        }
+        String title = new String(h, 0, 16, "ISO-8859-1");
+        return title.startsWith("POKEMON") || title.startsWith("PM_CRYSTAL");
+    }
+
+    /**
+     * Any other supported game: copied to the save folder under a name of its
+     * own, where Lua verifies the exact dump by SHA-1 and imports it.
+     */
+    private Verdict placeOther(File src, String sha1, String ext, boolean move) throws IOException {
+        File dest = new File(saveDir, "inbox_" + sha1.substring(0, 12) + "." + ext);
+        return moveInto(src, dest, move, Page.t(lang, "okGame"));
+    }
+
     private Verdict placeUnchecked(File src, String sha1, String name, String langHint, boolean move) throws IOException {
-        if (src.length() != ROM_SIZE) return new Verdict(false, Page.t(lang, "notRom"));
+        long size = src.length();
+        if (size == GB_SIZE || size == GBC_SIZE) {
+            if (!isPokemonGb(src)) return new Verdict(false, Page.t(lang, "notRom"));
+            return placeOther(src, sha1, size == GB_SIZE ? "gb" : "gbc", move);
+        }
+        if (size != ROM_SIZE) return new Verdict(false, Page.t(lang, "notRom"));
         byte[] h = new byte[16];
         try (RandomAccessFile r = new RandomAccessFile(src, "r")) {
             r.seek(0xA0);
@@ -878,7 +900,8 @@ final class RomInbox implements Runnable {
         }
         String title = new String(h, 0, 12, "ISO-8859-1");
         String code = new String(h, 12, 4, "ISO-8859-1");
-        if (!title.equals("POKEMON FIRE")) return new Verdict(false, Page.t(lang, "notFireRed"));
+        if (!title.startsWith("POKEMON")) return new Verdict(false, Page.t(lang, "notRom"));
+        if (!title.equals("POKEMON FIRE")) return placeOther(src, sha1, "gba", move);
         File dest;
         String okText;
         String l = languageOf(code, name, langHint);
@@ -908,6 +931,10 @@ final class RomInbox implements Runnable {
             dest = new File(dir, l.equals("pt") ? "firered_ptbr.gba" : "firered_" + l + ".gba");
             okText = Page.t(lang, "okLang") + " (" + l.toUpperCase(Locale.ROOT) + ")";
         }
+        return moveInto(src, dest, move, okText);
+    }
+
+    private Verdict moveInto(File src, File dest, boolean move, String okText) throws IOException {
         File tmp = new File(dest.getPath() + ".part");
         if (move) {
             if (!src.renameTo(tmp)) copy(src, tmp);
@@ -961,6 +988,14 @@ final class RomInbox implements Runnable {
 
     // ------------------------------------------------------- storage scan
 
+    static boolean isRomCandidate(String name, long size) {
+        String n = name.toLowerCase(Locale.ROOT);
+        if (n.endsWith(".gba")) return size == ROM_SIZE;
+        if (n.endsWith(".gbc")) return size == GBC_SIZE || size == GB_SIZE;
+        if (n.endsWith(".gb")) return size == GB_SIZE || size == GBC_SIZE;
+        return false;
+    }
+
     private boolean hasAllFiles() {
         if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
         return true;
@@ -989,7 +1024,7 @@ final class RomInbox implements Runnable {
         });
     }
 
-    /** Every .gba of ROM size in shared storage that was not looked at yet. */
+    /** Every .gb / .gbc / .gba of ROM size in shared storage not looked at yet. */
     private void scanStorage() {
         File root = Environment.getExternalStorageDirectory();
         if (root == null || saveDir == null) return;
@@ -1010,7 +1045,7 @@ final class RomInbox implements Runnable {
                     if (depth < 6 && !n.startsWith(".") && !(depth == 0 && n.equals("Android"))) {
                         todo.add(new Object[] { f, depth + 1 });
                     }
-                } else if (n.toLowerCase(Locale.ROOT).endsWith(".gba") && f.length() == ROM_SIZE) {
+                } else if (isRomCandidate(n, f.length())) {
                     String key = f.getAbsolutePath();
                     Long when = seen.get(key);
                     if (when != null && when == f.lastModified()) continue;

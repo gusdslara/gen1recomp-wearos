@@ -6,13 +6,15 @@
 ![Platforms](https://img.shields.io/badge/platforms-Wear%20OS%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20iOS%20%7C%20handhelds-informational)
 
 A smartwatch port of **gen1recomp**, the native Lua / [LÖVE](https://love2d.org) re-creation of the
-Generation 1–3 Pokémon games. It plays **FireRed** on round Wear OS screens (Galaxy Watch 4 and newer,
+Generation 1–3 Pokémon games. It plays **FireRed** (and the other games gen1recomp supports) on round Wear OS screens (Galaxy Watch 4 and newer,
 Pixel Watch, other Wear OS 3+ watches) with full-screen gesture controls, bezel/crown input, a
 round-screen renderer and an optional 3D voxel view. The same engine also builds for desktop, iOS and
 Linux handhelds.
 
-> **No ROM is included, and none is downloaded.** You need a dump of a cartridge you own. The watch
-> accepts **Pokémon FireRed (USA) v1.0**, SHA-1 `41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc`.
+> **No ROM is included, and none is downloaded.** You need a dump of a cartridge you own (USA
+> versions): Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire or Emerald.
+> FireRed (USA) v1.0 is SHA-1 `41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc`; FireRed also has watch
+> translations (PT-BR, ES, FR, IT) from a translated ROM.
 
 <p align="center">
   <img src="docs/images/watch_firered_controls_demo.png" alt="FireRed running on a round Wear OS watch, with the on-rim button indicators and the 3D voxel view" width="800">
@@ -54,20 +56,35 @@ Android will not update a debug-signed install. Back up the save
 (`adb pull /sdcard/Android/data/com.wearports.firered/files/save/`), uninstall the old app once,
 install the new one and push the save back.
 
-### Send the ROM to the watch
+### The launcher
 
-On first launch the watch shows a round *Send the ROM* screen and listens on every channel at once:
+This fork ships its own launcher (`src/shell/`); the upstream launcher is proprietary and not part of
+this repository (see [License and legal](#license-and-legal)).
+
+- **First launch**: the *Send a game* screen. Whatever supported ROM arrives is imported and opens.
+- **One game imported**: the app opens straight into it, on its most recent save.
+- **Several games**: a game list (most recently played first). Tap a game to continue its newest
+  save; hold it (or right-click on desktop) for its saves, *New game*, *Add a game* and *About*.
+- **In game**: hold **two fingers still** on the screen (watch, phone), press **F1** or the gamepad
+  **Guide** button, or hold gamepad **Back**, to open the drawer: back to the game, load another save,
+  new game, the game list, send another game, About. Anything that would drop unsaved progress asks first.
+- Crown / bezel and mouse wheel scroll, swipe right goes back, keyboard and gamepad move a focus ring.
+
+### Send a game to the watch
+
+The *Send a game* screen listens on every channel at once:
 
 - **Wi-Fi + QR**: a phone or PC on the same network (no internet needed, a phone hotspot works)
-  opens the page from the QR code and uploads the `.gba`.
+  opens the page from the QR code and uploads the ROM (`.gb`, `.gbc` or `.gba`).
 - **Watch network**: long-press the screen and the watch opens its own Wi-Fi network
   (LocalOnlyHotspot); scan the two QR codes it shows.
 - **Phone companion app**: pick the file (or *Share* it to the app). It uses Wi-Fi when it can reach
   the watch and falls back to Wear OS Bluetooth.
-- **Watch storage**: a `.gba` copied anywhere on the watch is found once *All files access* is granted.
+- **Watch storage**: a ROM copied anywhere on the watch is found once *All files access* is granted.
 - **adb**: `adb push FireRed.gba /sdcard/Android/data/com.wearports.firered/files/save/pokemon-love2d/`
 
-The ROM is verified by SHA-1, decoded once into a private cache and never leaves the watch.
+The ROM is verified by SHA-1, decoded once into a private cache and never leaves the watch. To add
+another game later, open the drawer (two fingers held still) and choose *Add a game*.
 
 ### iOS (unsigned .ipa)
 
@@ -77,8 +94,8 @@ re-sign every 7 days) or TrollStore on supported iOS versions. See [docs/ios-ins
 
 ### Desktop and handhelds
 
-Unzip and run (`gen1recomp.exe`, `gen1recomp.app`, or `chmod +x` the AppImage). The desktop builds
-open the gen1recomp ROM picker; handheld instructions are in
+Unzip and run (`gen1recomp.exe`, `gen1recomp.app`, or `chmod +x` the AppImage). The launcher asks
+for a ROM (*Choose a ROM*, or drop the file on the window); handheld instructions are in
 [docs/anbernic-rg34xxsp.md](docs/anbernic-rg34xxsp.md) and [docs/linux-arm-sbc.md](docs/linux-arm-sbc.md).
 
 ## Watch controls
@@ -94,6 +111,7 @@ open the gen1recomp ROM picker; handheld instructions are in
 | Second finger while walking | Holds the button under it while the first finger keeps walking |
 | Two fingers swiping left / right | **L** / **R** |
 | Double tap with three fingers | Toggle the 3D voxel view |
+| Hold two fingers still | Launcher drawer: saves, new game, games, send a game |
 | Tap with four fingers | Diagnostics overlay |
 | Rotate bezel / crown | Scroll menus, battle and lists; zoom the camera on the map |
 | Back button | **START** |
@@ -107,8 +125,9 @@ for 7 seconds on launch.
   it, with a blurred extension of the image around UI-only screens.
 - **Gesture input engine** (`src/core/WatchGestures.lua`) with run, multi-touch and bezel support.
 - **Battery profile** `watch`: 30 FPS, no shaders, screen can sleep after 60 s idle.
-- **Opens like a native app**: straight into CONTINUE (or the title screen), no launcher, EXIT closes it.
-- **Wireless ROM transfer** (`RomInbox.java`, `src/core/WatchBoot.lua`, `mobile/android/companion/`).
+- **Own launcher** (`src/shell/`): round Wear OS lists, crown scrolling, swipe to go back, opens
+  straight into the most recent save, and an in-game drawer.
+- **Wireless ROM transfer** (`RomInbox.java`, `src/shell/WatchInbox.lua`, `mobile/android/companion/`).
 - **3D voxel diorama** bundled as a mod (`mobile/android/wear/bundled-mods/`), loaded only when toggled.
 - **Watch language** (pt-BR, es, en, fr, de, ru) for the port's own screens.
 
@@ -144,20 +163,26 @@ Actions and publishes the release with `SHA256SUMS.txt`.
 ## Credits
 
 - **Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC
-  (https://github.com/bryanthaboi/gen1recomp).** The engine, ROM importer, desktop/iOS/handheld build
-  tooling and everything outside the Wear OS additions come from that project.
+  (https://github.com/bryanthaboi/gen1recomp).** The engine, ROM import logic, desktop/iOS/handheld
+  build tooling and everything outside the Wear OS additions and the launcher come from that project.
 - [pret](https://github.com/pret): the [pokered](https://github.com/pret/pokered),
   [pokecrystal](https://github.com/pret/pokecrystal), [pokeruby](https://github.com/pret/pokeruby),
   [pokeemerald](https://github.com/pret/pokeemerald) and [pokefirered](https://github.com/pret/pokefirered)
   disassemblies the engine is ported from.
 - [LÖVE](https://love2d.org) (zlib), [SDL2](https://libsdl.org) (zlib), [LuaJIT](https://luajit.org) (MIT),
-  [ZXing](https://github.com/zxing/zxing) (Apache-2.0), [librashader](https://github.com/SnowflakePowered/librashader).
+  [ZXing](https://github.com/zxing/zxing) (Apache-2.0), [librashader](https://github.com/SnowflakePowered/librashader),
+  [Lucide](https://lucide.dev) icons (ISC), [Manrope](https://github.com/googlefonts/manrope) font (OFL 1.1).
 - Wear OS port: [gusdslara](https://github.com/gusdslara).
 
 ## License and legal
 
-GPLv3 with additional terms; read [LICENSE.MD](LICENSE.MD) in full. In particular, the upstream
-project's launcher files are **not** GPL-licensed (term 2).
+GPLv3 with additional terms; read [LICENSE.MD](LICENSE.MD) in full. The upstream project's launcher
+is proprietary (term 2) and is **not** included in this repository or in any build: the files it
+lists (`LauncherView`, `LauncherSettings`, `OnlinePanel`, `CartLabelArt`, `CartShape`, `LauncherMods`,
+the launcher UI of `RomImporter`, `assets/launcher/`, `assets/labels/`) were removed and replaced by
+this fork's own launcher, written from scratch, which shows the credit required by term 1. Features
+that only lived in the upstream launcher (online play lobby, mod browser and manager, skins, box/time
+capsule, cloud sync UI, self-updater button) are not available in this fork's builds.
 
 This is an unofficial, non-commercial fan project. It is **not affiliated with, endorsed or sponsored
 by Nintendo, Creatures Inc. or GAME FREAK inc.** Pokémon and all related names, characters and

@@ -2,7 +2,7 @@ package.path = "./?.lua;./?/init.lua;" .. package.path
 local T = require("tests.harness")
 love = { system = { getOS = function() return "Linux" end } }
 local Extractor = require("src.import.RomExtractorGen3")
-local Importer = require("src.import.RomImporter")
+local Importer = require("src.import.RomImport")
 local CacheFs = require("src.import.CacheFs")
 local getenv = os.getenv
 os.getenv = function(key)

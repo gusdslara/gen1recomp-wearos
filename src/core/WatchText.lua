@@ -116,14 +116,14 @@ local T = {
     ru = "Приём ROM",
   },
   tapSearch = {
-    pt = "Toque: achar .gba no relógio", es = "Toca: buscar .gba en el reloj", en = "Tap: find .gba on the watch",
-    fr = "Touchez : chercher un .gba", de = "Tippen: .gba auf der Uhr suchen", it = "Tocca: cerca .gba sull'orologio",
-    ru = "Нажмите: найти .gba на часах",
+    pt = "Toque: achar ROMs no relógio", es = "Toca: buscar ROMs en el reloj", en = "Tap: find ROMs on the watch",
+    fr = "Touchez : chercher des ROMs", de = "Tippen: ROMs auf der Uhr suchen", it = "Tocca: cerca ROMs sull'orologio",
+    ru = "Нажмите: найти ROMs на часах",
   },
   searching = {
-    pt = "Procurando .gba no relógio", es = "Buscando .gba en el reloj", en = "Looking for .gba on the watch",
-    fr = "Recherche de .gba sur la montre", de = "Suche .gba auf der Uhr", it = "Cerco .gba sull'orologio",
-    ru = "Ищу .gba на часах",
+    pt = "Procurando ROMs no relógio", es = "Buscando ROMs en el reloj", en = "Looking for ROMs on the watch",
+    fr = "Recherche de ROMs sur la montre", de = "Suche ROMs auf der Uhr", it = "Cerco ROMs sull'orologio",
+    ru = "Ищу ROMs на часах",
   },
   -- watch network (LocalOnlyHotspot) and the phone app, RomInbox.java
   netStarting = {
@@ -203,25 +203,25 @@ local T = {
 local HINTS = {
   pt = { "CONTROLES", "Deslize e segure: andar", "2 dedos: correr",
          "Cima: L  SELECT  R", "Meio: B esq.  A dir.", "Embaixo: START",
-         "3 toques c/ 2 dedos: 3D", "Coroa: rolar / zoom" },
+         "3 toques c/ 2 dedos: 3D", "Segure 2 dedos: menu", "Coroa: rolar / zoom" },
   es = { "CONTROLES", "Desliza y mantén: andar", "2 dedos: correr",
          "Arriba: L  SELECT  R", "Centro: B izq.  A der.", "Abajo: START",
-         "3 toques con 2 dedos: 3D", "Corona: mover / zoom" },
+         "3 toques con 2 dedos: 3D", "Mantén 2 dedos: menú", "Corona: mover / zoom" },
   en = { "CONTROLS", "Swipe and hold: walk", "2 fingers: run",
          "Top: L  SELECT  R", "Middle: B left  A right", "Bottom: START",
-         "2-finger triple tap: 3D", "Crown: scroll / zoom" },
+         "2-finger triple tap: 3D", "Hold 2 fingers: menu", "Crown: scroll / zoom" },
   fr = { "COMMANDES", "Glisser et tenir : marcher", "2 doigts : courir",
          "Haut : L  SELECT  R", "Milieu : B gauche  A droite", "Bas : START",
-         "Double toucher à 3 doigts : 3D", "Couronne : défiler / zoom" },
+         "Double toucher à 3 doigts : 3D", "Tenir 2 doigts : menu", "Couronne : défiler / zoom" },
   de = { "STEUERUNG", "Wischen und halten: gehen", "2 Finger: rennen",
          "Oben: L  SELECT  R", "Mitte: B links  A rechts", "Unten: START",
-         "Doppeltipp mit 3 Fingern: 3D", "Krone: blättern / Zoom" },
+         "Doppeltipp mit 3 Fingern: 3D", "2 Finger halten: Menü", "Krone: blättern / Zoom" },
   it = { "COMANDI", "Scorri e tieni: cammina", "2 dita: corri",
          "Su: L  SELECT  R", "Centro: B sin.  A des.", "Giù: START",
-         "Doppio tocco a 3 dita: 3D", "Corona: scorri / zoom" },
+         "Doppio tocco a 3 dita: 3D", "Tieni 2 dita: menu", "Corona: scorri / zoom" },
   ru = { "УПРАВЛЕНИЕ", "Свайп и держать: ходьба", "2 пальца: бег",
          "Верх: L  SELECT  R", "Центр: B слева  A справа", "Низ: START",
-         "2 касания 3 пальцами: 3D", "Колесо: прокрутка / зум" },
+         "2 касания 3 пальцами: 3D", "Держать 2 пальца: меню", "Колесо: прокрутка / зум" },
 }
 
 function WatchText.t(key)

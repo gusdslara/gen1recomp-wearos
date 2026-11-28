@@ -70,7 +70,7 @@ public class WearGameActivity extends GameActivity {
         // upload page with a QR code, the watch's own network (no router),
         // the companion phone app over Bluetooth, and a search of the
         // watch's storage.  Idle (and gone after a few seconds) unless
-        // src/core/WatchBoot.lua asks through the files in this folder.
+        // src/shell/WatchInbox.lua asks through the files in this folder.
         try {
             File dir = getExternalFilesDir(null);
             if (dir == null) dir = getFilesDir();

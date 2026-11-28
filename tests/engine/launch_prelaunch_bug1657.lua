@@ -293,9 +293,9 @@ do
   local bootAt = src:find("if not Prelaunch then bootAfterMods()", 1, true)
   check(bootAt ~= nil,
     "and boots on the same frame when there is no stage to run")
-  check(src:find("if not wantsModUpdate(request) then return bootShortcut() end",
+  check(src:find("local function bootAfterMods() return bootShortcut() end",
     1, true) ~= nil,
-    "straight into the game unless the mods pass was asked for")
+    "straight into the game (the shell has no mods pass)")
 end
 
 T.finish("shortcut pre-boot stage (#1657)")

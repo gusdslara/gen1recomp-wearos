@@ -88,7 +88,7 @@ SHA-1 `41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc` (e, opcionalmente, a ROM traduz
 idioma do relógio: PT-BR, ES, FR ou IT).
 
 Sem a ROM, o relógio abre numa tela redonda "Envie a ROM" e aceita o arquivo por qualquer
-um destes caminhos ao mesmo tempo (`RomInbox.java` + `src/core/WatchBoot.lua`):
+um destes caminhos ao mesmo tempo (`RomInbox.java` + `src/shell/WatchInbox.lua`):
 
 - **Wi-Fi:** o relógio mostra um endereço e o QR dele. Um celular ou PC na mesma rede (o
   roteador não precisa ter internet, e o hotspot do celular também serve) abre a página,
@@ -185,8 +185,11 @@ Arquivos novos:
 - `src/core/WatchText.lua`: idioma pelo locale do relógio, textos do port em 6 idiomas e
   escolha automática do mod de tradução
 - `mobile/android/wear/bundled-mods/`: mods pré-instalados (Voxel Diorama)
-- `src/core/WatchBoot.lua`: primeiro start sem launcher: espera a ROM do jogador (Wi-Fi,
-  rede do relógio, app do celular, armazenamento ou adb), com telas redondas de espera e progresso
+- `src/shell/`: launcher próprio do fork (o do upstream é proprietário e não vem no repo).
+  Primeira abertura: "Envie um jogo"; com um jogo abre direto no save mais recente; com vários,
+  lista de jogos. No jogo, segurar dois dedos parados abre a gaveta (saves, novo jogo, jogos,
+  enviar outro jogo, sobre). `WatchInbox.lua` espera a ROM (Wi-Fi, rede do relógio, app do
+  celular, armazenamento ou adb) e aceita qualquer jogo suportado (.gb/.gbc/.gba)
 - `mobile/android/companion/`: app de celular que envia a ROM ao relógio (Wi-Fi ou Bluetooth)
 - `mobile/android/wear/`: este módulo (manifest Wear OS standalone, `WearGameActivity`, que
   encerra o processo quando o jogo fecha, para o próximo toque no ícone abrir limpo)

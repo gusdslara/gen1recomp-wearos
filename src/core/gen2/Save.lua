@@ -371,7 +371,7 @@ end
 -- "SHIFT" here, textSpeed a frame delay there and a label here -- so sharing
 -- the flat namespace would have each game quietly corrupting the other's
 -- settings.  The file itself is shared, which is what lets the launcher's
--- gear edit these before the game starts (src/import/LauncherSettings.lua).
+-- gear edit these before the game starts (the upstream launcher settings).
 Save.OPTIONS_KEY = "gold"
 
 local SHARED_KEYS = {

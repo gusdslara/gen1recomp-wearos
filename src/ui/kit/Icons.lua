@@ -1,4 +1,5 @@
--- Lucide ISC/Feather MIT icons, rasterized offline into one shared texture.
+-- Lucide ISC/Feather MIT icons, rasterized offline (tools/build_ui_icons.py)
+-- into shared textures under assets/ui/lucide/.
 local Icons = {}
 local names = {
   "settings",
@@ -58,9 +59,31 @@ local editorNames = {
   "shuffle",
   "folder-open",
 }
+-- the launcher shell (src/shell/)
+local shellNames = {
+  "qr-code",
+  "info",
+  "layout-grid",
+  "send",
+  "calendar-clock",
+  "smartphone",
+  "wifi",
+  "log-out",
+  "power",
+  "clock",
+  "file-plus",
+  "menu",
+  "circle-play",
+  "gamepad-2",
+  "medal",
+  "book-open-text",
+  "square-plus",
+  "watch",
+}
 local atlases = {
-  { path = "assets/launcher/lucide/icons.png", names = names },
-  { path = "assets/launcher/lucide/editor.png", names = editorNames },
+  { path = "assets/ui/lucide/icons.png", names = names },
+  { path = "assets/ui/lucide/editor.png", names = editorNames },
+  { path = "assets/ui/lucide/shell.png", names = shellNames },
 }
 local cells = {}
 Icons.NAMES = {}
@@ -74,7 +97,7 @@ end
 
 Icons.NAMES[#Icons.NAMES + 1] = "triangle-alert"
 local vectors = {}
-for _, name in ipairs({ "circle-help", "music", "play", "square", "monitor", "gamepad-2", "chart-no-axes-column" }) do
+for _, name in ipairs({ "circle-help", "music", "play", "square", "monitor", "chart-no-axes-column" }) do
   Icons.NAMES[#Icons.NAMES + 1] = name; vectors[name] = true
 end
 local MUSIC_NOTES = { { .3, .79 }, { .7, .68 } }
@@ -158,9 +181,14 @@ function Icons.draw(name, x, y, size, color, alpha)
   end
   local atlas = cell.atlas
   if not atlas.image then
-    atlas.image = g.newImage(atlas.path)
+    -- mipmapped: the watch and the shell draw these at 20-40 px
+    local okMip, img = pcall(g.newImage, atlas.path, { mipmaps = true })
+    atlas.image = okMip and img or g.newImage(atlas.path)
     if atlas.image.setFilter then
       atlas.image:setFilter("linear", "linear")
+    end
+    if okMip and atlas.image.setMipmapFilter then
+      pcall(atlas.image.setMipmapFilter, atlas.image, "linear")
     end
     atlas.quads = {}
     for i, id in ipairs(atlas.names) do

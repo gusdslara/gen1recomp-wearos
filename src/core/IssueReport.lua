@@ -170,11 +170,6 @@ end
 
 local function modRows(context)
   if context and type(context.mods) == "table" then return context.mods end
-  local ok, LauncherMods = pcall(require, "src.mods.LauncherMods")
-  if ok and LauncherMods and LauncherMods.list then
-    local listed = call(LauncherMods.list)
-    if type(listed) == "table" then return listed end
-  end
   return {}
 end
 
@@ -250,11 +245,6 @@ local function metadata(options, context)
       if line:find("ERROR", 1, true) then return line end
     end
     return s:match("[^\r\n]+")
-  end
-  local launcher = package.loaded["src.import.LauncherView"]
-  if type(launcher) == "table" and type(launcher.cartShaderError) == "function" then
-    local okCart, cartErr = pcall(launcher.cartShaderError)
-    if okCart and cartErr then add("Cart shader", firstLine(cartErr)) end
   end
   local shaderFx = package.loaded["src.render.ShaderFX"]
   if type(shaderFx) == "table" and type(shaderFx.lastError) == "function" then

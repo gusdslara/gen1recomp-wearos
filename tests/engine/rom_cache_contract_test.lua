@@ -214,7 +214,7 @@ check(CacheContract.sourceTreeHasData("gold"),
 love = oldLove
 
 -- Both importer completion paths must call the shared publication boundary.
-local importerFile = assert(io.open("src/import/RomImporter.lua", "r"))
+local importerFile = assert(io.open("src/import/RomImport.lua", "r"))
 local importerSource = importerFile:read("*a")
 importerFile:close()
 local completionCalls = 0
