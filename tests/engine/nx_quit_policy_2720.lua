@@ -58,6 +58,8 @@ local function scenario(osName, state, options)
       return { shutdown = function() stats.presence = stats.presence + 1 end }
     end
     if name == "src.core.SaveSerializer" then return { encode = function() return "{}" end } end
+    -- WEAROS-PATCH: the quit path asks whether it runs on a watch (it never does here)
+    if name == "src.core.Watch" then return { active = function() return false end } end
     if name == "src.import.LauncherWindow" then
       return { observe = function() stats.observe = stats.observe + 1 end,
         flush = function() stats.flush = stats.flush + 1 end }

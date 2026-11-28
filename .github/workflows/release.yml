@@ -561,7 +561,8 @@ jobs:
         with:
           path: .bazinga/love-nx/11.5-nx1
           key: love-nx-11.5-nx1-${{ hashFiles('scripts/switch/love-nx-11.5-nx1.sha256') }}
-      - run: scripts/build_switch.sh --fetch --fused --version "${{ needs.version.outputs.version }}"
+      - name: Build Switch
+        run: scripts/build_switch.sh --fetch --fused --version "${{ needs.version.outputs.version }}"
       - uses: actions/upload-artifact@v7
         with:
           name: gen1recomp-extra-switch
