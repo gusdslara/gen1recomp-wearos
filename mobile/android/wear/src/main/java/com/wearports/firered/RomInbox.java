@@ -177,6 +177,18 @@ final class RomInbox implements Runnable {
     /** One upload at a time, whichever way it comes (the temp file is shared). */
     private final AtomicBoolean busy = new AtomicBoolean();
 
+    // Resume: a cut upload keeps its bytes in .inbox/upload.tmp; the sender
+    // asks how much arrived (GET /have, or "have" in a Bluetooth result) and
+    // sends the rest.  Dropped after PART_MS without a new piece.
+    private static final long PART_MS = 180000;
+    private volatile String partName;
+    private volatile long partSize;
+    private volatile long partAt;
+    // the last file placed, so a resend whose answer was lost is not placed twice
+    private volatile String doneName;
+    private volatile long doneSize;
+    private volatile Verdict doneVerdict;
+
     // storage scan
     private final Map<String, Long> seen = new HashMap<>();
     private long nextScan;
@@ -269,7 +281,39 @@ final class RomInbox implements Runnable {
                 scanStorage();
             }
         }
+        dropStalePart();
         writeStatus();
+    }
+
+    /** A cut upload nobody resumed: forget it (Lua stops showing it as receiving). */
+    private void dropStalePart() {
+        if (partName == null || busy.get() || System.currentTimeMillis() - partAt < PART_MS) return;
+        if (!busy.compareAndSet(false, true)) return;
+        try {
+            clearPart();
+            if (state.equals("receiving")) {
+                state = "error";
+                msg = Page.t(lang, "cut");
+            }
+        } finally {
+            busy.set(false);
+        }
+    }
+
+    private void clearPart() {
+        partName = null;
+        partSize = 0;
+        if (saveDir != null) new File(new File(saveDir, ".inbox"), "upload.tmp").delete();
+    }
+
+    /** Bytes of this file already here (resume point), its size when it was placed, else 0. */
+    long have(String name, long size) {
+        String n = name == null ? "" : name;
+        if (n.equals(partName) && (size <= 0 || size == partSize) && saveDir != null) {
+            return new File(new File(saveDir, ".inbox"), "upload.tmp").length();
+        }
+        if (n.equals(doneName) && (size <= 0 || size == doneSize)) return doneSize;
+        return 0;
     }
 
     // ------------------------------------------------------------ Lua link
@@ -662,6 +706,11 @@ final class RomInbox implements Runnable {
             link = null;
         }
         stopHotspot();
+        if (partName != null && busy.compareAndSet(false, true)) {
+            try { clearPart(); } finally { busy.set(false); }
+        }
+        doneName = null;
+        doneVerdict = null;
         state = "idle";
     }
 
@@ -688,7 +737,7 @@ final class RomInbox implements Runnable {
                 while (!s.isClosed()) {
                     try {
                         final Socket c = s.accept();
-                        c.setSoTimeout(30000);
+                        c.setSoTimeout(20000);
                         // one thread per request: /status stays answerable
                         // while an upload streams in
                         Thread w = new Thread(new Runnable() {
@@ -747,19 +796,26 @@ final class RomInbox implements Runnable {
             send(out, 200, "text/html; charset=utf-8", Page.html(lang).getBytes("UTF-8"));
         } else if (method.equals("GET") && path.equals("/status")) {
             send(out, 200, "application/json", statusJson());
+        } else if (method.equals("GET") && path.equals("/have")) {
+            long h = have(query.get("name"), parseLong(query.get("size")));
+            send(out, 200, "application/json", ("{\"have\":" + h + "}").getBytes("UTF-8"));
         } else if (method.equals("POST") && path.equals("/upload")) {
-            // Unknown parameters (the phone app's size/batch/last/offset/total)
-            // are ignored: every file is placed on its own, so the answer is
+            // size/pos: the whole file's size and where this body starts (a
+            // resumed upload).  batch/last/offset/total (phone app) are
+            // ignored: every file is placed on its own, so the answer is
             // always final (no "pending").
+            long size = parseLong(query.get("size"));
+            long pos = parseLong(query.get("pos"));
+            if (size <= 0) { size = length; pos = 0; }
             if (!serving()) {
                 send(out, 409, "application/json", json(false, Page.t(lang, "notNeeded")));
-            } else if (length <= 0 || length > MAX_UPLOAD) {
+            } else if (length < 0 || size <= 0 || size > MAX_UPLOAD || pos < 0 || pos + length != size) {
                 send(out, 413, "application/json", json(false, Page.t(lang, "notRom")));
             } else {
                 // the phone app has no language picker: only the page sends lang
                 boolean picker = !query.containsKey("batch");
-                Verdict v = accept(in, length, query.get("name"), query.get("lang"), false, picker);
-                send(out, v.busy ? 409 : 200, "application/json", json(v.ok, v.text));
+                Verdict v = accept(in, length, size, pos, query.get("name"), query.get("lang"), false, picker);
+                send(out, v.busy && !v.retry ? 409 : 200, "application/json", v.json());
             }
         } else if (method.equals("GET") && path.equals("/favicon.ico")) {
             send(out, 204, "text/plain", new byte[0]);
@@ -809,17 +865,33 @@ final class RomInbox implements Runnable {
      * streamed in, checked and placed exactly like any other upload.
      * {@code picker}: the sender can choose a language (only the page can).
      */
-    Verdict accept(InputStream in, long length, String name, String langHint, boolean bluetooth, boolean picker) {
+    Verdict accept(InputStream in, long length, long size, long pos, String name, String langHint,
+                   boolean bluetooth, boolean picker) {
         if (!serving() || saveDir == null) return new Verdict(false, Page.t(lang, "notNeeded"));
-        if (length <= 0 || length > MAX_UPLOAD) return new Verdict(false, Page.t(lang, "notRom"));
+        if (size <= 0 || size > MAX_UPLOAD || pos < 0 || pos + length != size) {
+            return new Verdict(false, Page.t(lang, "notRom"));
+        }
+        String n = name == null ? "" : name;
         if (!busy.compareAndSet(false, true)) {
-            Verdict v = new Verdict(false, Page.t(lang, "busy"));
+            // Usually the cut request of this same file, still timing out:
+            // the sender asks again shortly.
+            Verdict v = n.equals(partName) ? Verdict.retry(Page.t(lang, "resume"), have(n, size))
+                    : new Verdict(false, Page.t(lang, "busy"));
             v.busy = true;
             return v;
         }
         try {
+            // A resend of the file just placed (its answer was lost): same answer, not placed twice.
+            Verdict last = doneVerdict;
+            if (last != null && n.equals(doneName) && size == doneSize && pos >= size) return last;
             via = bluetooth ? "bt" : "wifi";
-            Verdict v = receive(in, length, name, langHint);
+            Verdict v = receive(in, length, size, pos, n, langHint);
+            if (v.retry) return v;
+            if (v.ok) {
+                doneName = n;
+                doneSize = size;
+                doneVerdict = v;
+            }
             if (!v.ok && !picker && v.text.equals(Page.t(lang, "whichLang"))) {
                 v = new Verdict(false, Page.t(lang, "whichLangName"));
                 msg = v.text;
@@ -838,43 +910,62 @@ final class RomInbox implements Runnable {
         }
     }
 
-    private Verdict receive(InputStream in, long length, String name, String langHint) throws Exception {
+    /**
+     * Writes bytes [pos, size) of the file into .inbox/upload.tmp.  A cut
+     * keeps what arrived and answers retry + have, so the sender continues
+     * from there; a complete file is checked and placed.
+     */
+    private Verdict receive(InputStream in, long length, long size, long pos, String name, String langHint)
+            throws Exception {
         File inbox = new File(saveDir, ".inbox");
         inbox.mkdirs();
         File tmp = new File(inbox, "upload.tmp");
-        MessageDigest sha = MessageDigest.getInstance("SHA-1");
+        if (pos > 0 && (!name.equals(partName) || size != partSize || tmp.length() < pos)) {
+            // nothing of this file to continue from: start over
+            return Verdict.retry(Page.t(lang, "resume"), have(name, size));
+        }
+        if (pos == 0) clearPart();
+        partName = name;
+        partSize = size;
+        partAt = System.currentTimeMillis();
         state = "receiving";
-        progress = 0;
+        progress = (int) (pos * 100 / size);
         msg = "";
         writeStatus();
-        long got = 0;
-        try (FileOutputStream f = new FileOutputStream(tmp)) {
+        long got = pos;
+        try (RandomAccessFile f = new RandomAccessFile(tmp, "rw")) {
+            f.setLength(pos);
+            f.seek(pos);
             byte[] buf = new byte[65536];
             long lastShown = 0;
-            while (got < length) {
-                int n = in.read(buf, 0, (int) Math.min(buf.length, length - got));
+            while (got < size) {
+                int n = in.read(buf, 0, (int) Math.min(buf.length, size - got));
                 if (n < 0) break;
                 f.write(buf, 0, n);
-                sha.update(buf, 0, n);
                 got += n;
-                progress = (int) (got * 100 / length);
-                long now = System.currentTimeMillis();
-                if (now - lastShown > 300) {
-                    lastShown = now;
+                partAt = System.currentTimeMillis();
+                progress = (int) (got * 100 / size);
+                if (partAt - lastShown > 300) {
+                    lastShown = partAt;
                     writeStatus();
                 }
             }
         } catch (IOException e) {
-            got = -1; // cut off mid-way (socket timeout, channel closed)
+            // cut off mid-way (socket timeout, channel closed): keep what arrived
+        }
+        if (got < size) {
+            // stays "receiving" while the sender resumes (dropStalePart gives up)
+            msg = "";
+            return Verdict.retry(Page.t(lang, "resume"), got);
         }
         progress = -1;
-        if (got < length) {
-            tmp.delete();
-            state = "error";
-            msg = Page.t(lang, "cut");
-            return new Verdict(false, msg);
-        }
-        return place(tmp, hex(sha.digest()), name, langHint, true);
+        partName = null;
+        partSize = 0;
+        return place(tmp, sha1Of(tmp), name, langHint, true);
+    }
+
+    private static long parseLong(String s) {
+        try { return s == null ? 0 : Long.parseLong(s.trim()); } catch (NumberFormatException e) { return 0; }
     }
 
     /** Decoded value of {@code key} in a "path?k=v&..." string, "" when absent. */
@@ -908,7 +999,24 @@ final class RomInbox implements Runnable {
         final boolean ok;
         final String text;
         boolean busy;
+        /** Cut or not ready: send again from {@link #have}. */
+        boolean retry;
+        long have;
         Verdict(boolean ok, String text) { this.ok = ok; this.text = text; }
+
+        static Verdict retry(String text, long have) {
+            Verdict v = new Verdict(false, text);
+            v.retry = true;
+            v.have = have;
+            return v;
+        }
+
+        String jsonText() {
+            return "{\"ok\":" + ok + ",\"msg\":\"" + jesc(text) + "\""
+                    + (retry ? ",\"retry\":true,\"have\":" + have : "") + "}";
+        }
+
+        byte[] json() { return jsonText().getBytes(java.nio.charset.StandardCharsets.UTF_8); }
     }
 
     /**

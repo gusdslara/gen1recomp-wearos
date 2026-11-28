@@ -1,6 +1,7 @@
 package com.wearports.firered;
 
 import android.app.Activity;
+import android.content.Context;
 import android.util.Log;
 
 import com.google.android.gms.tasks.Tasks;
@@ -23,8 +24,9 @@ import java.util.concurrent.TimeUnit;
  * app works unchanged:
  *   phone -> watch  message /rominbox/hello                  (empty)
  *   watch -> phone  message /rominbox/state                  {"game","url","busy","multi","accept","hint"}
- *   phone -> watch  channel /rominbox/file?name=&size=&batch=&last=&offset=&total=   (file bytes)
- *   watch -> phone  message /rominbox/result                 {"ok","msg"}
+ *   phone -> watch  channel /rominbox/file?name=&size=&pos=&batch=&last=&offset=&total=   (bytes from pos)
+ *   watch -> phone  message /rominbox/result                 {"ok","msg"[,"retry","have"]}
+ * A cut transfer keeps its bytes on the watch: the phone resends from "have" (pos=have).
  * When /state carries a url the phone first tries plain HTTP to it (same
  * Wi-Fi or the watch's own network: much faster), then falls back to the
  * channel.
@@ -45,7 +47,8 @@ final class RomLink {
     static final String GAME = "Pokémon FireRed";
     static final String ACCEPT = ".gba";
 
-    private final Activity activity;
+    /** Application context: Data Layer listeners must outlive the activity (screen off/locked). */
+    private final Context activity;
     private final RomInbox inbox;
     private volatile String peer; // last phone that said hello
     private MessageClient.OnMessageReceivedListener msgListener;
@@ -53,7 +56,7 @@ final class RomLink {
     private volatile boolean started;
 
     RomLink(Activity activity, RomInbox inbox) {
-        this.activity = activity;
+        this.activity = activity.getApplicationContext();
         this.inbox = inbox;
     }
 
@@ -99,10 +102,6 @@ final class RomLink {
         if (p != null) send(p, STATE, stateJson());
     }
 
-    private void result(String node, boolean ok, String msg) {
-        if (node != null) send(node, RESULT, "{\"ok\":" + ok + ",\"msg\":\"" + RomInbox.jesc(msg) + "\"}");
-    }
-
     static String hint(String lang) {
         if ("pt".equals(lang)) {
             return "Pokémon FireRed (USA) v1.0, arquivo .gba. ROM traduzida (PT-BR, ES, FR, IT) também:"
@@ -141,12 +140,17 @@ final class RomLink {
         String p = channel.getPath();
         try (InputStream in = Tasks.await(cc.getInputStream(channel), 20, TimeUnit.SECONDS)) {
             long size = parse(RomInbox.queryParam(p, "size"));
+            long pos = parse(RomInbox.queryParam(p, "pos"));
             // the same path as a Wi-Fi upload: checks, places, reports to Lua
-            RomInbox.Verdict v = inbox.accept(in, size, RomInbox.queryParam(p, "name"), null, true, false);
-            result(node, v.ok, v.text);
+            RomInbox.Verdict v = inbox.accept(in, size - pos, size, pos,
+                    RomInbox.queryParam(p, "name"), null, true, false);
+            send(node, RESULT, v.jsonText());
         } catch (Throwable t) {
             Log.w(TAG, "channel receive", t);
-            result(node, false, Page.t(inbox.lang, "cut"));
+            // the bytes that arrived are kept: the phone continues from "have"
+            String name = RomInbox.queryParam(p, "name");
+            send(node, RESULT, RomInbox.Verdict.retry(Page.t(inbox.lang, "resume"),
+                    inbox.have(name, parse(RomInbox.queryParam(p, "size")))).jsonText());
         } finally {
             try { cc.close(channel); } catch (Throwable ignored) { }
         }
