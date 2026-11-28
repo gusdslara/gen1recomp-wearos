@@ -22,8 +22,8 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            // Same key as :wear's release (the debug key): required by the Data Layer.
-            signingConfig signingConfigs.debug
+            // Same key as :wear's release (../release-signing.gradle): the
+            // Data Layer only talks between apps signed with one key.
         }
     }
 
@@ -36,6 +36,8 @@ android {
         abortOnError false
     }
 }
+
+apply from: '../release-signing.gradle'
 
 dependencies {
     implementation 'com.google.android.gms:play-services-wearable:19.0.0'

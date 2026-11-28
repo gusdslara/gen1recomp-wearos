@@ -490,6 +490,46 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  wear-build:
+    name: Wear OS + companion APK build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: install Android build dependencies
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;25.2.9519653"
+      - name: build watch + phone APKs (debug key)
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon :wear:assembleRelease :companion:assembleRelease
+      - name: the watch payload carries no ROM data
+        run: |
+          set -euo pipefail
+          apk=mobile/android/wear/build/outputs/apk/release/wear-release.apk
+          unzip -p "$apk" assets/game.love > "$RUNNER_TEMP/game.love"
+          if unzip -Z1 "$RUNNER_TEMP/game.love" | grep -Eiq '\.(gb|gbc|gba|sav)$|(^|/)(data|assets)/generated/'; then
+            echo "::error::game.love contains ROM-derived data"; exit 1
+          fi
+      - name: upload APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: firered-wearos-apks
+          path: |
+            mobile/android/wear/build/outputs/apk/release/*.apk
+            mobile/android/companion/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
   luajit-linux-arm64:
     name: build pinned LuaJIT (linux arm64)
     # Native arm64 runner: emulated aarch64 builds have miscompiled LuaJIT.

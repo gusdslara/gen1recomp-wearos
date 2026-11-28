@@ -1,0 +1,70 @@
+// Release signing and versioning shared by :wear and :companion.
+//
+// Both apps use the package com.wearports.firered and MUST be signed with the
+// same key, otherwise the Wear OS Data Layer will not deliver the ROM between
+// phone and watch.  Apply this file AFTER the module's android { } block.
+//
+// The key is looked up, in order:
+//   1. -PwearSigningProperties=/path/release.properties  (Gradle property)
+//   2. WEAR_SIGNING_PROPERTIES=/path/release.properties   (environment)
+//   3. WEAR_KEYSTORE + WEAR_KEYSTORE_PASSWORD + WEAR_KEY_ALIAS
+//      (+ optional WEAR_KEY_PASSWORD)                     (environment, CI)
+// The properties file holds storeFile / storePassword / keyAlias / keyPassword.
+// Keep it and the keystore OUTSIDE the repository.  With none of them set,
+// release builds fall back to the debug key (fine for CI artifacts, not for
+// publishing: a debug-signed build cannot be updated by a release-signed one).
+//
+// Versioning: -PwearVersionName=1.2.3 sets versionName and derives
+// versionCode = major*10000 + minor*100 + patch (override with -PwearVersionCode).
+
+def signing = new Properties()
+def propsPath = project.findProperty('wearSigningProperties') ?: System.getenv('WEAR_SIGNING_PROPERTIES')
+if (propsPath) {
+    def f = file(propsPath)
+    if (!f.isFile()) {
+        throw new GradleException("wear signing properties not found: ${propsPath}")
+    }
+    f.withInputStream { signing.load(it) }
+} else if (System.getenv('WEAR_KEYSTORE')) {
+    signing.storeFile = System.getenv('WEAR_KEYSTORE')
+    signing.storePassword = System.getenv('WEAR_KEYSTORE_PASSWORD') ?: ''
+    signing.keyAlias = System.getenv('WEAR_KEY_ALIAS') ?: ''
+    signing.keyPassword = System.getenv('WEAR_KEY_PASSWORD') ?: signing.storePassword
+}
+def hasReleaseKey = signing.getProperty('storeFile') != null
+
+def versionNameProp = project.findProperty('wearVersionName')
+
+android {
+    if (hasReleaseKey) {
+        signingConfigs {
+            release {
+                storeFile file(signing.storeFile)
+                storePassword signing.storePassword
+                keyAlias signing.keyAlias
+                keyPassword signing.keyPassword ?: signing.storePassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    if (versionNameProp) {
+        def m = (versionNameProp =~ /^(\d+)\.(\d+)\.(\d+)/)
+        if (!m.find()) {
+            throw new GradleException("wearVersionName must start with X.Y.Z: ${versionNameProp}")
+        }
+        def code = project.findProperty('wearVersionCode') ?:
+                (m.group(1).toInteger() * 10000 + m.group(2).toInteger() * 100 + m.group(3).toInteger())
+        defaultConfig {
+            versionName versionNameProp
+            versionCode code.toString().toInteger()
+        }
+    }
+}
+
+if (!hasReleaseKey) {
+    logger.lifecycle("${project.path}: no release key configured, release builds use the debug key")
+}
