@@ -82,6 +82,23 @@ for _, it in ipairs(Screens.saves(igctx, "firered")) do
 end
 check(asked ~= nil, "loading another save in game asks first")
 
+-- the watch network RomInbox opens by itself is shown like one asked for
+local WatchInbox = require("src.shell.WatchInbox")
+local box = WatchInbox.inbox
+box.done, box.hotspot, box.hsOn, box.hsUserOff = false, false, false, false
+WatchInbox.syncHotspot({ hotspot = "starting", hsfails = "0" }, 0)
+check(box.hotspot == true, "an auto-started watch network is adopted")
+WatchInbox.syncHotspot({ hotspot = "on", hsfails = "0" }, 1)
+check(box.hsOn == true and box.step == 1, "and opens on the join QR")
+box.hotspot, box.hsUserOff, box.hsOn = false, true, false   -- the player turned it off
+WatchInbox.syncHotspot({ hotspot = "on", hsfails = "0", msg = "x" }, 2)
+check(box.hotspot == false, "not taken back while Android still reports it on")
+WatchInbox.syncHotspot({ hotspot = "off", hsfails = "0" }, 3)
+check(box.hsUserOff == false, "until it is off")
+box.done = true
+WatchInbox.syncHotspot({ hotspot = "on", hsfails = "0" }, 4)
+check(box.hotspot == false, "nothing adopted once the screen was left")
+
 -- no file of the upstream launcher is required anywhere in the shell
 for _, f in ipairs({ "Shell", "Screens", "Ui", "Library", "Overlay", "WatchInbox", "Theme", "Text" }) do
   local src = assert(io.open("src/shell/" .. f .. ".lua")):read("*a")

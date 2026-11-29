@@ -36,6 +36,7 @@ final class Page {
                 "whichLang", "ROM traduzida: escolha o idioma e envie de novo.",
                 "esOfficial", "A FireRed espanhola oficial ainda não é suportada.",
                 "cut", "O envio foi interrompido. Tente de novo.",
+                "resume", "Conexão oscilou. Retomando de onde parou...",
                 "noSpace", "Não deu para salvar no relógio (espaço?).",
                 "busy", "O relógio está recebendo outro arquivo. Espere e tente de novo.",
                 "whichLangName", "ROM traduzida: deixe o idioma no nome do arquivo (ex.: firered_ptbr.gba) e envie de novo.");
@@ -54,6 +55,7 @@ final class Page {
                 "whichLang", "ROM traducida: elige el idioma y envíala otra vez.",
                 "esOfficial", "La FireRed española oficial aún no es compatible.",
                 "cut", "El envío se interrumpió. Inténtalo de nuevo.",
+                "resume", "La conexión falló. Retomando donde se detuvo...",
                 "noSpace", "No se pudo guardar en el reloj (¿espacio?).",
                 "busy", "El reloj está recibiendo otro archivo. Espera y vuelve a intentarlo.",
                 "whichLangName", "ROM traducida: pon el idioma en el nombre del archivo (ej.: firered_es.gba) y envíala otra vez.");
@@ -72,6 +74,7 @@ final class Page {
                 "whichLang", "Translated ROM: pick its language and send it again.",
                 "esOfficial", "The official Spanish FireRed is not supported yet.",
                 "cut", "The transfer was cut off. Try again.",
+                "resume", "Connection dropped. Resuming where it stopped...",
                 "noSpace", "Could not save it on the watch (space?).",
                 "busy", "The watch is receiving another file. Wait and try again.",
                 "whichLangName", "Translated ROM: put its language in the file name (e.g. firered_ptbr.gba) and send it again.");
@@ -90,6 +93,7 @@ final class Page {
                 "whichLang", "ROM traduite : choisissez la langue et renvoyez-la.",
                 "esOfficial", "La FireRed espagnole officielle n'est pas encore prise en charge.",
                 "cut", "L'envoi a été interrompu. Réessayez.",
+                "resume", "Connexion perdue. Reprise là où l'envoi s'est arrêté...",
                 "noSpace", "Impossible d'enregistrer sur la montre (espace ?).",
                 "busy", "La montre reçoit déjà un autre fichier. Patientez et réessayez.",
                 "whichLangName", "ROM traduite : mettez la langue dans le nom du fichier (ex. : firered_fr.gba) et renvoyez-la.");
@@ -108,6 +112,7 @@ final class Page {
                 "whichLang", "ROM tradotta: scegli la lingua e inviala di nuovo.",
                 "esOfficial", "La FireRed spagnola ufficiale non è ancora supportata.",
                 "cut", "L'invio si è interrotto. Riprova.",
+                "resume", "Connessione persa. Riprendo da dove si era fermato...",
                 "noSpace", "Impossibile salvare sull'orologio (spazio?).",
                 "busy", "L'orologio sta ricevendo un altro file. Attendi e riprova.",
                 "whichLangName", "ROM tradotta: metti la lingua nel nome del file (es.: firered_it.gba) e inviala di nuovo.");
@@ -126,6 +131,7 @@ final class Page {
                 "whichLang", "Übersetzte ROM: Sprache wählen und nochmal senden.",
                 "esOfficial", "Die offizielle spanische FireRed wird noch nicht unterstützt.",
                 "cut", "Die Übertragung brach ab. Nochmal versuchen.",
+                "resume", "Verbindung unterbrochen. Es geht dort weiter, wo es aufhörte...",
                 "noSpace", "Konnte nicht auf der Uhr speichern (Speicher?).",
                 "busy", "Die Uhr empfängt gerade eine andere Datei. Kurz warten und nochmal versuchen.",
                 "whichLangName", "Übersetzte ROM: Sprache in den Dateinamen schreiben (z. B. firered_ptbr.gba) und nochmal senden.");
@@ -144,6 +150,7 @@ final class Page {
                 "whichLang", "Переведённый ROM: выберите язык и отправьте снова.",
                 "esOfficial", "Официальная испанская FireRed пока не поддерживается.",
                 "cut", "Передача прервалась. Попробуйте снова.",
+                "resume", "Связь прервалась. Продолжаю с места остановки...",
                 "noSpace", "Не удалось сохранить на часах (место?).",
                 "busy", "Часы уже принимают другой файл. Подождите и попробуйте снова.",
                 "whichLangName", "Переведённый ROM: укажите язык в имени файла (напр. firered_ptbr.gba) и отправьте снова.");
@@ -181,18 +188,31 @@ final class Page {
                 + "<option value=\"fr\">Français</option><option value=\"it\">Italiano</option></select></p>"
                 + "<div class=\"bar\" id=\"b\"><div id=\"p\"></div></div><div id=\"msg\"></div>"
                 + "<script>"
-                + "var S=" + jsString(t(lang, "sending")) + ";"
-                + "document.getElementById('f').onchange=function(){var f=this.files[0];if(!f)return;"
-                + "var m=document.getElementById('msg'),b=document.getElementById('b'),p=document.getElementById('p');"
+                + "var S=" + jsString(t(lang, "sending")) + ",RT=" + jsString(t(lang, "resume"))
+                + ",C=" + jsString(t(lang, "cut")) + ",E=encodeURIComponent;"
+                // Resumable: a cut upload asks the watch how much it has (/have) and
+                // continues from there, retrying for a while (Wi-Fi blip, a screen off).
+                + "document.getElementById('f').onchange=function(){var f=this.files[0];if(!f)return;this.value='';"
+                + "var m=document.getElementById('msg'),b=document.getElementById('b'),p=document.getElementById('p'),"
+                + "lg=document.getElementById('l').value,tries=0;"
+                + "function fin(ok,t){m.className=ok?'ok':'err';m.textContent=t;p.style.width=ok?'100%':'0';}"
                 + "m.className='';m.textContent=S+'...';b.style.display='block';p.style.width='0';"
-                + "var x=new XMLHttpRequest();"
-                + "x.open('POST','/upload?name='+encodeURIComponent(f.name)+'&lang='+document.getElementById('l').value);"
-                + "x.upload.onprogress=function(e){if(e.lengthComputable){var k=Math.round(e.loaded*100/e.total);"
-                + "p.style.width=k+'%';m.textContent=S+' '+k+'%';}};"
-                + "x.onload=function(){var r={};try{r=JSON.parse(x.responseText)}catch(e){r={ok:false,msg:x.status}}"
-                + "m.className=r.ok?'ok':'err';m.textContent=r.msg;p.style.width=r.ok?'100%':'0';};"
-                + "x.onerror=function(){m.className='err';m.textContent=" + jsString(t(lang, "cut")) + ";};"
-                + "x.send(f);this.value='';};"
+                + "(function next(pos){var x=new XMLHttpRequest(),lastP=Date.now(),gone=false;"
+                + "x.open('POST','/upload?name='+E(f.name)+'&lang='+lg+'&size='+f.size+'&pos='+pos);"
+                + "var wd=setInterval(function(){if(Date.now()-lastP>20000)x.abort();},2000);"
+                + "function again(){if(gone)return;gone=true;clearInterval(wd);if(++tries>30){fin(false,C);return;}"
+                + "m.className='';m.textContent=RT;"
+                + "setTimeout(function ask(){var h=new XMLHttpRequest();"
+                + "h.open('GET','/have?name='+E(f.name)+'&size='+f.size+'&t='+Date.now());h.timeout=8000;"
+                + "h.onload=function(){var r={};try{r=JSON.parse(h.responseText)}catch(e){}next(r.have||0);};"
+                + "h.onerror=h.ontimeout=function(){if(++tries>30){fin(false,C);return;}setTimeout(ask,Math.min(5000,500*tries));};"
+                + "h.send();},Math.min(5000,500*tries));}"
+                + "x.upload.onprogress=function(e){lastP=Date.now();if(e.lengthComputable){"
+                + "var k=Math.min(99,Math.floor((pos+e.loaded)*100/f.size));p.style.width=k+'%';m.textContent=S+' '+k+'%';}};"
+                + "x.onload=function(){clearInterval(wd);if(gone)return;var r={};"
+                + "try{r=JSON.parse(x.responseText)}catch(e){r={ok:false,msg:String(x.status)}}"
+                + "if(!r.ok&&r.retry){again();return;}gone=true;fin(r.ok,r.msg);};"
+                + "x.onerror=x.ontimeout=x.onabort=again;x.send(pos?f.slice(pos):f);})(0);};"
                 + "</script></main></body></html>";
     }
 

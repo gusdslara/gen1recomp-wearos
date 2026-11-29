@@ -73,6 +73,7 @@ local inbox = {
   status = nil, ctl = nil, perm = 0, done = false,
   hotspot = false,  -- the player asked for the watch's own network
   hsOn = false,     -- it came up since that request
+  hsUserOff = false, -- the player turned it off; Android may still say "on"
   hsFails = nil,    -- failure count last seen (Java counts them)
   step = 1,         -- watch network screen: 1 = join QR, 2 = page QR
   failUntil = 0,    -- "no own network here" note shown until then
@@ -152,6 +153,16 @@ function WatchBoot.syncHotspot(st, now)
       inbox.failUntil = (now or 0) + WatchBoot.NET_FAIL_SECONDS
     end
   end
+  -- RomInbox opens the watch network by itself when there is no Wi-Fi
+  -- address for a while: show it like one the player asked for (join QR
+  -- first).  writeCtl then keeps it on; a long press turns it off.
+  if st.hotspot == "off" then inbox.hsUserOff = false end
+  if (st.hotspot == "on" or st.hotspot == "starting") and not inbox.hotspot
+      and not inbox.done and not inbox.hsUserOff then
+    inbox.hotspot = true
+    inbox.hsOn = false
+    inbox.step = 1
+  end
   if st.hotspot == "on" then
     if not inbox.hsOn then inbox.step = 1 end
     inbox.hsOn = true
@@ -166,6 +177,8 @@ end
 function WatchBoot.toggleHotspot(imp)
   if imp.workState == "working" or imp.workState == "complete" or not inbox.status then return end
   inbox.hotspot = not inbox.hotspot
+  -- turned off: do not take it back while Android still reports it on
+  inbox.hsUserOff = not inbox.hotspot
   inbox.hsOn = false
   inbox.step = 1
   inbox.failUntil = 0
