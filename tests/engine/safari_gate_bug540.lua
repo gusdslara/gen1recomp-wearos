@@ -98,7 +98,7 @@ end
 local function newGame(world, money)
   local game = {
     data = {
-      text = {},
+      text = require("tests.label_text")(),
       maps = { SAFARI_ZONE_CENTER = {
         warps = { { x = 14, y = 25 }, { x = 15, y = 25 } } } },
     },
@@ -119,7 +119,7 @@ local game = newGame(ow)
 T.eq(gate.onStep(game, ow, 4, 2), true, "the trigger cell claims the step")
 -- SafariZoneGateDefaultScript displays TEXT_..._WORKER1_1 before dispatching
 -- to the join prompt (scripts/SafariZoneGate.asm:22-24) (#2205)
-T.check(ow.pushed[1] and ow.pushed[1].text:find("SAFARI ZONE"),
+T.check(ow.pushed[1] and ow.pushed[1].text:find("SafariZoneWorker1Text", 1, true),
   "the worker welcomes you before the join prompt")
 T.eq(ow.player.facing, "right", "SPRITE_FACING_RIGHT is written on both branches")
 local joinBox = ow.pushed[2]
@@ -137,7 +137,7 @@ T.eq(game.save.money, 2500, "the ¥500 fee is taken")
 -- BALLs!" page and the PA page (scripts/SafariZoneGate.asm:213-217), and the
 -- MONEY box is redrawn with the reduced total (:181-183) (#2205)
 local paidBox = ow.pushed[3]
-T.check(paidBox ~= nil and paidBox.text:find("SAFARI BALLs"),
+T.check(paidBox ~= nil and paidBox.text:find("ThatllBe500PleaseText", 1, true),
   "the payment text is its own box")
 T.check(paidBox and paidBox.opts and paidBox.opts.auto
         and paidBox.opts.auto.sound == "Get_Item1",

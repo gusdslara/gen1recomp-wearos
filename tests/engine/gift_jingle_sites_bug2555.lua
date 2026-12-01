@@ -43,7 +43,7 @@ local ITEMS = {
 
 local function newGame()
   return {
-    data = { text = {}, items = ITEMS },
+    data = { text = require("tests.label_text")(), items = ITEMS },
     save = { flags = {}, inventory = {}, player = { name = "RED" } },
     stack = { push = function(_, box) pushed[#pushed + 1] = box end },
   }

@@ -49,7 +49,7 @@ local function newGame(item, received, explain)
   boxes = {}
   return {
     data = {
-      text = { [received] = "RECEIVED", [explain] = "EXPLAIN" },
+      text = require("tests.label_text")({ [received] = "RECEIVED", [explain] = "EXPLAIN" }),
       items = { [item] = { name = "TMXX" } },
     },
     save = { flags = {}, inventory = {}, player = { name = "RED" } },

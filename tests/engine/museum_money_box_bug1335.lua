@@ -18,7 +18,7 @@ local pushed
 local function mkGame(cash)
   pushed = {}
   return {
-    data = { text = {} },
+    data = { text = require("tests.label_text")() },
     save = { money = cash, flags = {} },
     stack = { push = function(_, box) pushed[#pushed + 1] = box end },
   }
@@ -35,7 +35,7 @@ T.check(ask.opts ~= nil and ask.opts.money ~= nil and ask.opts.choice ~= nil,
 T.eq(ask.opts.money(), 3000, "the ask box reads 3000 before paying")
 ask.opts.choice(true)
 local thanks = pushed[2]
-T.check(tostring(thanks.text):find("Thank you", 1, true) ~= nil,
+T.check(tostring(thanks.text):find("Scientist1ThankYouText", 1, true) ~= nil,
   "YES opens the thank-you box")
 T.check(thanks.opts ~= nil and thanks.opts.money ~= nil,
   "the thank-you box carries a money closure")
@@ -51,7 +51,7 @@ g = mkGame(20)
 clerk(g, nil, nil, function() end)
 pushed[1].opts.choice(true)
 local broke = pushed[2]
-T.check(tostring(broke.text):find("enough money", 1, true) ~= nil,
+T.check(tostring(broke.text):find("DontHaveEnoughMoneyText", 1, true) ~= nil,
   "short on cash opens the not-enough-money box")
 T.check(broke.opts ~= nil and broke.opts.money ~= nil,
   "the not-enough-money box carries the money opt")
@@ -63,7 +63,7 @@ g = mkGame(3000)
 clerk(g, nil, nil, function() end)
 pushed[1].opts.choice(false)
 local decline = pushed[2]
-T.check(tostring(decline.text):find("Come again", 1, true) ~= nil,
+T.check(tostring(decline.text):find("Scientist1ComeAgainText", 1, true) ~= nil,
   "declining opens the come-again box")
 T.check(decline.opts ~= nil and decline.opts.money ~= nil,
   "the come-again box carries the money opt")
@@ -74,7 +74,7 @@ T.eq(decline.opts.money(), 3000, "and its closure reads the unspent balance")
 g = mkGame(3000)
 g.save.flags.EVENT_BOUGHT_MUSEUM_TICKET = true
 clerk(g, nil, nil, function() end)
-T.check(tostring(pushed[1].text):find("Take your time", 1, true) ~= nil,
+T.check(tostring(pushed[1].text):find("TakePlentyOfTimeText", 1, true) ~= nil,
   "an existing ticket holder gets the take-your-time line")
 T.check(pushed[1].opts == nil, "and no money box on that branch")
 

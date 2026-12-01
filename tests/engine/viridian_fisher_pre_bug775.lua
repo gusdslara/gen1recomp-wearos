@@ -1,10 +1,10 @@
 -- Headless regression: the Viridian fisher's TM42 gift skipped his pre
 -- text and jumped straight to "received TM42!" (#775).  pokered's
 -- ViridianCityFisherText (scripts/ViridianCity.asm) prints
--- .YouCanHaveThisText before GiveItem; on Red that label sits outside the
--- extractor's symbol set (no leading underscore, same class as the
--- SilphCo2F worker in #393), so the ported literal has to carry the flow
--- when the text table has no entry.  ROM-free: the gift closure only
+-- .YouCanHaveThisText before GiveItem; that label has no leading
+-- underscore (same class as the SilphCo2F worker in #393) and the
+-- extractor collects it like any other, so the line comes from the cache
+-- (there is no literal copy in the script).  ROM-free: the gift closure only
 -- touches text/items/flags, so TextBox, Sound and Bag are stubbed and the
 -- boxes are advanced by hand.
 package.path = "./?.lua;./?/init.lua;" .. package.path
@@ -46,37 +46,36 @@ local function newGame(textTable)
   }
 end
 
--- Red-like: empty text table, the fallback literal must carry the scene
-local game = newGame({})
+-- Every line comes from the ROM cache by label (no literal in the script):
+-- the pre text is the fisher's own label, the receipt the received label
+-- with the player and item filled in.
+local game = newGame(require("tests.label_text")({
+  _ViridianCityFisherReceivedTM42Text = "{PLAYER} received\n{RAM:}!",
+}))
 local finished = false
 fisher(game, nil, nil, function() finished = true end)
 
 T.eq(#boxes, 1, "talking opens exactly one box before any A press")
-local pre = boxes[1].text
-T.check(type(pre) == "string" and pre:sub(1, 5) == "Yawn!",
+T.eq(boxes[1].text, "<ViridianCityFisherYouCanHaveThisText>",
   "the first box is the fisher's pre text, not the receipt")
-T.check(pre:find("DROWZEE", 1, true) ~= nil,
-  "the fallback carries the DROWZEE dream paragraph")
-T.check(pre:find("have this TM.", 1, true) ~= nil,
-  "and ends on the hand-over line")
 T.check(not game.save.flags.EVENT_GOT_TM42,
   "the flag stays unset until the pre text is dismissed")
 
 boxes[1].onDone()
 T.eq(#boxes, 2, "dismissing the pre text opens the received box")
 T.eq(boxes[2].text, "RED received\nTM42!",
-  "the received fallback is filled with player and item")
+  "the received text is filled with player and item")
 T.eq(game.save.inventory.TM_DREAM_EATER, 1, "TM42 reached the bag")
 T.check(game.save.flags.EVENT_GOT_TM42 == true, "the event flag is set")
 boxes[2].onDone()
 T.eq(#boxes, 2, "no explanation box follows the receipt")
 T.check(finished, "the talk chain hands control back after the receipt")
 
--- Yellow-like: the extracted string exists, so it wins over the fallback
+-- the extracted string is what reaches the box
 game = newGame({ ViridianCityFisherYouCanHaveThisText = "ROM STRING" })
 fisher(game, nil, nil, function() end)
 T.eq(boxes[1].text, "ROM STRING",
-  "an extracted ViridianCityFisherYouCanHaveThisText beats the fallback")
+  "the extracted ViridianCityFisherYouCanHaveThisText is what the box shows")
 
 -- repeat visit: the flag routes straight to the explanation, no re-gift
 game = newGame({ _ViridianCityFisherTM42ExplanationText = "EXPLAIN" })

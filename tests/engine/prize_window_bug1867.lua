@@ -58,7 +58,9 @@ local function mkGame(coins)
   end
   return {
     data = {
-      text = {},
+      text = require("tests.label_text")({
+        _SoYouWantPrizeText = "<_SoYouWantPrizeText {RAM:wNameBuffer}>",
+      }),
       pokemon = mons,
       items = {
         TM_DRAGON_RAGE = { name = "TM23" },
@@ -94,7 +96,7 @@ end
 
 do
   local game, which, window = open(1)
-  check(tostring(which.text):find("Which prize", 1, true) ~= nil,
+  check(tostring(which.text):find("WhichPrizeText", 1, true) ~= nil,
         "WhichPrizeText goes up before the window")
   check(which.opts.stay ~= nil and which.opts.stay.prompt == nil,
         "it ends in `done`: no prompt, and PrintText leaves it up")
@@ -208,7 +210,7 @@ do
 
   ask.opts.choice(false)
   local oh = game.stack:top()
-  check(oh.isTextBox and tostring(oh.text):find("fine then", 1, true) ~= nil,
+  check(oh.isTextBox and tostring(oh.text):find("OhFineThenText", 1, true) ~= nil,
         "answering NO prints OhFineThenText")
   check(ow.prizeWindow ~= nil, "with the window still drawn underneath it")
   check(not done, "and the conversation not over yet")

@@ -27,12 +27,7 @@ local TextBox = require("src.render.TextBox")
 
 -- TMNotebookText (data/text/text_2.asm) has no leading underscore, but the
 -- extractor now collects any top-level label in a dedicated text file
--- regardless (tools/extract/text.py), so this is the real ROM label --
--- the literal below is only the fallback for a catalog without it.
-local TM_NOTEBOOK_TEXT = "It's a pamphlet\non TMs.\f...\f"
-  .. "There are 50 TMs\nin all.\f"
-  .. "There are also 5\nHMs that can be\vused repeatedly.\f"
-  .. "SILPH CO."
+-- regardless (tools/extract/text.py), so this is the real ROM label.
 
 -- LinkCableHelp (engine/events/hidden_events/school_blackboard.asm):
 -- HowToLinkText's four headings in the 15x10 box at the top left; picking
@@ -59,10 +54,10 @@ local function linkCableHelp(game)
       onCancel = closeAll })
   function openMenu() game.stack:push(menu) end
   game.stack:push(TextBox.new(game,
-    text._LinkCableHelpText1 or "TRAINER TIPS\fUsing a Game Link\nCable",
+    text._LinkCableHelpText1,
     function()
       game.stack:push(TextBox.new(game,
-        text._LinkCableHelpText2 or "Which heading do\nyou want to read?",
+        text._LinkCableHelpText2,
         nil, { stay = { onShown = openMenu } }))
     end))
 end
@@ -75,7 +70,7 @@ return {
     end
     if fx == 3 and fy == 4 then
       local text = game.data.text or {}
-      game.stack:push(TextBox.new(game, text.TMNotebookText or TM_NOTEBOOK_TEXT))
+      game.stack:push(TextBox.new(game, text.TMNotebookText))
       return true
     end
     return false

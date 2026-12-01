@@ -56,13 +56,7 @@ pushed[1].opts.choice(false)
 T.eq(pushed[2].text, TRANSLATED._Museum1FScientist1ComeAgainText,
   "declining opens the translated come-again box")
 
--- unpopulated game.data.text still falls back to the English literal
-g = { data = { text = {} }, save = { money = 3000, flags = {} },
-  stack = { push = function(_, box) pushed[#pushed + 1] = box end } }
-pushed = {}
-g.save.flags.EVENT_BOUGHT_MUSEUM_TICKET = true
-clerk(g, nil, nil, function() end)
-T.check(tostring(pushed[1].text):find("Take your time", 1, true) ~= nil,
-  "an empty catalog still falls back to the English take-your-time line")
+-- there is no English literal behind these labels any more: the line only
+-- ever comes from the ROM cache (tests/no_game_text_in_scripts_test.lua)
 
 T.finish("museum_1f_clerk_translation_test")

@@ -32,7 +32,7 @@ local pushed
 local function mkGame(cash)
   pushed = {}
   return {
-    data = { text = {} },
+    data = { text = require("tests.label_text")() },
     save = { money = cash, flags = {} },
     stack = { push = function(_, box) pushed[#pushed + 1] = box end },
   }
@@ -61,7 +61,7 @@ for _, cell in ipairs(BEHIND) do
   local g = mkGame(3000)
   clerk(g, mkOw(cell[1], cell[2]), nil, function() end)
   local ask = pushed[1]
-  T.check(has(ask, "sneak"),
+  T.check(has(ask, "DoYouKnowWhatAmberIsText"),
     where .. " opens the can't-sneak-in-the-back-way box")
   T.check(ask.opts ~= nil and ask.opts.choice ~= nil,
     where .. " carries the AMBER yes/no choice")
@@ -71,13 +71,13 @@ for _, cell in ipairs(BEHIND) do
 
   -- YES: .TheresALabSomewhereText
   answer(ask, true)
-  T.check(has(pushed[2], "lab"), where .. " YES gives the resurrection lab line")
+  T.check(has(pushed[2], "TheresALabSomewhereText"), where .. " YES gives the resurrection lab line")
 
   -- NO: .AmberIsFossilizedTreeSapText
   g = mkGame(3000)
   clerk(g, mkOw(cell[1], cell[2]), nil, function() end)
   answer(pushed[1], false)
-  T.check(has(pushed[2], "tree sap"), where .. " NO explains AMBER is tree sap")
+  T.check(has(pushed[2], "AmberIsFossilizedTreeSapText"), where .. " NO explains AMBER is tree sap")
 
   T.eq(g.save.money, 3000, where .. " never charges the player")
   T.check(not g.save.flags.EVENT_BOUGHT_MUSEUM_TICKET,
@@ -91,10 +91,10 @@ for _, cell in ipairs(BEHIND) do
   local g = mkGame(3000)
   g.save.flags.EVENT_BOUGHT_MUSEUM_TICKET = true
   clerk(g, mkOw(cell[1], cell[2]), nil, function() end)
-  T.check(has(pushed[1], "sneak"),
+  T.check(has(pushed[1], "DoYouKnowWhatAmberIsText"),
     where .. " with a ticket is still the back-way box, not take-your-time")
   answer(pushed[1], false)
-  T.check(has(pushed[2], "tree sap"),
+  T.check(has(pushed[2], "AmberIsFossilizedTreeSapText"),
     where .. " with a ticket still answers NO with the tree sap line")
 end
 
@@ -114,7 +114,7 @@ for _, cell in ipairs(OFF_ROW) do
   local where = ("(%d,%d)"):format(cell[1], cell[2])
   local gg = mkGame(3000)
   clerk(gg, mkOw(cell[1], cell[2]), nil, function() end)
-  T.check(has(pushed[1], "other side"), where .. " gets the brush-off line")
+  T.check(has(pushed[1], "GoToOtherSideText"), where .. " gets the brush-off line")
   T.check(pushed[1].opts == nil, where .. " raises no money window")
   T.eq(gg.save.money, 3000, where .. " never charges the player")
 end
@@ -124,14 +124,14 @@ end
 local g2 = mkGame(3000)
 g2.save.flags.EVENT_BOUGHT_MUSEUM_TICKET = true
 clerk(g2, mkOw(12, 5), nil, function() end)
-T.check(has(pushed[1], "Take your time"),
+T.check(has(pushed[1], "TakePlentyOfTimeText"),
   "(12,5) with a ticket gets take-your-time, not the brush-off")
 
 -- ------------------------------------------------ the ticket path holds
 -- across the counter from the public side is row 4: the money box
 local g3 = mkGame(3000)
 clerk(g3, mkOw(FRONT[1], FRONT[2]), nil, function() end)
-T.check(has(pushed[1], "50"), "(10,4) still opens the child's ticket ask")
+T.check(has(pushed[1], "WouldYouLikeToComeInText"), "(10,4) still opens the child's ticket ask")
 T.check(pushed[1].opts ~= nil and pushed[1].opts.money ~= nil,
   "and the ask still raises the money window")
 answer(pushed[1], true)
@@ -141,7 +141,7 @@ T.check(g3.save.flags.EVENT_BOUGHT_MUSEUM_TICKET, "and still sets the ticket fla
 local g4 = mkGame(3000)
 g4.save.flags.EVENT_BOUGHT_MUSEUM_TICKET = true
 clerk(g4, mkOw(FRONT[1], FRONT[2]), nil, function() end)
-T.check(has(pushed[1], "Take your time"),
+T.check(has(pushed[1], "TakePlentyOfTimeText"),
   "(10,4) with a ticket still gets take-your-time")
 T.check(pushed[1].opts == nil, "and no money window on that branch")
 
@@ -149,7 +149,7 @@ T.check(pushed[1].opts == nil, "and no money window on that branch")
 -- talks to the clerk out of band) must keep the pre-#1690 ticket path
 local g5 = mkGame(3000)
 clerk(g5, nil, nil, function() end)
-T.check(has(pushed[1], "50"), "ow == nil still opens the ticket ask")
+T.check(has(pushed[1], "WouldYouLikeToComeInText"), "ow == nil still opens the ticket ask")
 T.check(pushed[1].opts ~= nil and pushed[1].opts.money ~= nil,
   "ow == nil still raises the money window")
 
@@ -165,11 +165,11 @@ for _, x in ipairs({ 9, 10 }) do
   ow.scriptMove = function() moved = true end
   local handled = M.MUSEUM_1F.onStep(g6, ow, x, 4)
   T.check(handled, where .. " on the rope is handled by onStep")
-  T.check(has(pushed[1], "50"), where .. " on the rope opens the ticket ask")
+  T.check(has(pushed[1], "WouldYouLikeToComeInText"), where .. " on the rope opens the ticket ask")
   T.check(pushed[1].opts ~= nil and pushed[1].opts.money ~= nil,
     where .. " on the rope keeps the money window")
   answer(pushed[1], false)
-  T.check(has(pushed[2], "Come again"), where .. " declining says come again")
+  T.check(has(pushed[2], "Scientist1ComeAgainText"), where .. " declining says come again")
   pushed[2].onDone()
   T.check(moved, where .. " declining still shoves the player back south (#151)")
 end

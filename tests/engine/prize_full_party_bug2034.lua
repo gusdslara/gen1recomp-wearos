@@ -45,7 +45,7 @@ local function mkGame(coins)
   end
   return {
     data = {
-      text = {},
+      text = require("tests.label_text")(),
       pokemon = mons,
       items = {
         TM_DRAGON_RAGE = { name = "TM23" },

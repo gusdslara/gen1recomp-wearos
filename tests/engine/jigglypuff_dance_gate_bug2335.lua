@@ -32,7 +32,7 @@ local function newGame(party, player)
   local game = {
     save = { player = player or {}, flags = {}, options = { textSpeed = "FAST" },
              party = party },
-    data = { audio = { fanfares = {}, sfx = {}, songs = {} }, text = {} },
+    data = { audio = { fanfares = {}, sfx = {}, songs = {} }, text = require("tests.label_text")() },
     logicSpeed = function() return 1 end,
   }
   game.stack = {

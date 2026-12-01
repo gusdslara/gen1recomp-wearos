@@ -18,7 +18,7 @@ local function setUpvalue(fn, name, val)
 end
 
 -- one page of text per label, so a joined chain is readable in a failure
-local text = {}
+local text = require("tests.label_text")()
 for _, key in ipairs({ "OPP_BROCK#1", "OPP_MISTY#1", "OPP_LT_SURGE#1",
                        "OPP_ERIKA#1", "OPP_KOGA#1", "OPP_SABRINA#1",
                        "OPP_BLAINE#1", "OPP_GIOVANNI#3" }) do

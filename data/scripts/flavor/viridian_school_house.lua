@@ -142,7 +142,7 @@ local function notebook(game)
   end
   local function turnPage(nextPage)
     return function()
-      game.stack:push(TextBox.new(game, text._TurnPageText or "Turn the page?",
+      game.stack:push(TextBox.new(game, text._TurnPageText,
         nil, { choice = function(yes)
           if yes then game.stack:push(nextPage()) end
         end }))

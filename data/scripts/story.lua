@@ -125,8 +125,7 @@ M.VIRIDIAN_CITY = {
     if x ~= 19 or y ~= 9 then return false end
     local TextBox = require("src.render.TextBox")
     game.stack:push(TextBox.new(game,
-      game.data.text._ViridianCityOldManSleepyPrivatePropertyText
-      or "You can't go\nthrough here!\fThis is private\nproperty!",
+      game.data.text._ViridianCityOldManSleepyPrivatePropertyText,
       function() ow:scriptMove(ow.player, "down", 1, nil, { collide = true }) end))
     return true
   end,
@@ -183,8 +182,7 @@ M.BILLS_HOUSE = {
       local t = game.data.text
       local function toMachine()
         game.stack:push(TextBox.new(game,
-          t._BillsHouseBillUseSeparationSystemText
-          or "When I'm in the\nTELEPORTER, run\nthe Cell\nSeparation System!", function()
+          t._BillsHouseBillUseSeparationSystemText, function()
           local function entered()
             local Commands = require("src.script.Commands")
             Commands.hide_object({ game = game, save = game.save,
@@ -215,14 +213,13 @@ M.BILLS_HOUSE = {
         end))
       end
       game.stack:push(TextBox.new(game,
-        t._BillsHouseBillImNotAPokemonText or "Hey! I'm not a\nPOKéMON!",
+        t._BillsHouseBillImNotAPokemonText,
         nil, { choice = function(yes)
           if yes then
             toMachine()
           else
             game.stack:push(TextBox.new(game,
-              t._BillsHouseBillNoYouGottaHelpText
-              or "No! You gotta\nhelp me!", toMachine))
+              t._BillsHouseBillNoYouGottaHelpText, toMachine))
           end
         end }))
     end,
@@ -362,7 +359,7 @@ M.VERMILION_CITY = {
     local hasTicket = (game.save.inventory.S_S_TICKET or 0) > 0
     if shipLeft then
       game.stack:push(TextBox.new(game,
-        t._VermilionCitySailor1ShipSetSailText or "The ship set sail.",
+        t._VermilionCitySailor1ShipSetSailText,
         function() ow:scriptMove(ow.player, "up", 1, nil, { collide = true }) end))
       return true
     end
@@ -372,18 +369,15 @@ M.VERMILION_CITY = {
     -- (walk back).  Returning true while the box is up also blocks the
     -- dock warp on this step.
     local ask = t._VermilionCitySailor1DoYouHaveATicketText
-      or "Welcome to S.S.\nANNE!\fExcuse me, do you\nhave a ticket?"
     if hasTicket then
       game.stack:push(TextBox.new(game,
         ask .. "\f"
-        .. (t._VermilionCitySailor1FlashedTicketText
-            or "{PLAYER} flashed\nthe S.S.TICKET!")))
+        .. t._VermilionCitySailor1FlashedTicketText))
       return true
     end
     game.stack:push(TextBox.new(game,
       ask .. "\f"
-      .. (t._VermilionCitySailor1YouNeedATicketText
-          or "You need a ticket\nto get aboard."),
+      .. t._VermilionCitySailor1YouNeedATicketText,
       function() ow:scriptMove(ow.player, "up", 1, nil, { collide = true }) end))
     return true
   end,
@@ -395,7 +389,7 @@ M.VERMILION_CITY = {
       local t = game.data.text
       if Flags.get(game.save, "EVENT_SS_ANNE_LEFT") then
         game.stack:push(TextBox.new(game,
-          t._VermilionCitySailor1ShipSetSailText or "The ship set sail.",
+          t._VermilionCitySailor1ShipSetSailText,
           done))
         return
       end
@@ -404,17 +398,13 @@ M.VERMILION_CITY = {
       if not p or p.facing == "right"
          or (p.cellX == 19 and (p.cellY == 29 or p.cellY == 31)) then
         game.stack:push(TextBox.new(game,
-          t._VermilionCitySailor1WelcomeToSSAnneText
-            or "Welcome to S.S.\nANNE!", done))
+          t._VermilionCitySailor1WelcomeToSSAnneText, done))
         return
       end
       local ask = t._VermilionCitySailor1DoYouHaveATicketText
-        or "Welcome to S.S.\nANNE!\fExcuse me, do you\nhave a ticket?"
       local tail = ((game.save.inventory.S_S_TICKET or 0) > 0)
-        and (t._VermilionCitySailor1FlashedTicketText
-             or "{PLAYER} flashed\nthe S.S.TICKET!")
-        or (t._VermilionCitySailor1YouNeedATicketText
-            or "You need a ticket\nto get aboard.")
+        and t._VermilionCitySailor1FlashedTicketText
+        or t._VermilionCitySailor1YouNeedATicketText
       game.stack:push(TextBox.new(game, ask .. "\f" .. tail, done))
     end,
   },
@@ -889,8 +879,7 @@ M.SILPH_CO_11F = {
     if not gio or ow:trainerDefeated(gio) then return false end
     local TextBox = require("src.render.TextBox")
     game.stack:push(TextBox.new(game,
-      game.data.text._SilphCo11FGiovanniText
-      or "Ah {PLAYER}!\nSo we meet again!",
+      game.data.text._SilphCo11FGiovanniText,
       function()
         ow:scriptMove(gio, "down", 3, function()
           -- scripts/SilphCo11F.asm:244-255

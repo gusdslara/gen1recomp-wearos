@@ -41,10 +41,8 @@ for _, cell in ipairs({ { 4, 4 }, { 6, 2 }, { 5, 6 }, { 1, 3 }, { 0, 0 } }) do
   T.eq(pushed, nil, "and pushes nothing")
 end
 
--- with no cache text the hook still prints the line
-pushed = nil
-onInteract({ data = {}, stack = game.stack }, {}, 1, 0)
-T.check(pushed ~= nil and pushed.text:find("BICYCLE", 1, true) ~= nil,
-  "a dataset without the label falls back to the engine wording")
+-- The line only ever comes from the ROM cache (bring-your-own-ROM): there
+-- is no literal copy in the script to fall back to
+-- (tests/no_game_text_in_scripts_test.lua).
 
 T.finish("bike shop display text (#1530)")
