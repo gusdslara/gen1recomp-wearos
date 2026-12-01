@@ -12,6 +12,8 @@ Download `gen1recomp-*-sbc-portmaster.zip` from the [Gen1Recomp releases](https:
 
 The pack includes `portable.txt`, so saves and ROM-derived cache remain beside the game on the SD card. The build never ships ROM-derived bytes.
 
+After a successful import the port deletes the ROM from `gen1recomp-sbc/lovegame/`; the game runs from the generated cache and never needs the ROM again. A ROM that fails to import is kept so you can replace it, and a ROM for a game that is already imported is removed the next time the launcher scans the folder. Copy the ROM in again whenever a re-import is needed.
+
 Canonical US cart SHA-1 values:
 
 - Red: `ea9bcae617fdf159b045185467ae58b2e4a48b9a`

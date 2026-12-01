@@ -81,7 +81,9 @@ local ALLOW = {
   ["src/import/RomImport.lua"] = {
     { reason = STALE_CACHE, pat = "love%.filesystem%.remove%(prefix %.%. CacheContract%.MARKER_PATH%)", n = 2 },
     { reason = STALE_CACHE, pat = "^%s*love%.filesystem%.remove%(path%)$", n = 1 },
-    { reason = PICKER_TEMP, pat = "love%.filesystem%.remove%(displayName%)", n = 1 },
+    -- removeRootRom: the imported ROM at the "" root (phone/watch save
+    -- folder copy, handheld lovegame/ drop) is deleted once the cache exists
+    { reason = PICKER_TEMP, pat = "^%s*local fs = love%.filesystem$", n = 1 },
   },
 
 }

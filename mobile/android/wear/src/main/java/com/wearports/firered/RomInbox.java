@@ -1089,9 +1089,14 @@ final class RomInbox implements Runnable {
         String okText;
         String l = languageOf(code, name, langHint);
 
-        // Se for a ROM USA pura ou se ainda não temos a ROM base americana (firered.gba)
+        // Se for a ROM USA pura ou se o jogo base ainda não foi importado.
+        // A ROM base (firered.gba) é apagada pelo importador (RomImport.lua)
+        // assim que o cache fica pronto, então "já importado" é o marcador do
+        // cache (firered/rom-cache.complete, src/import/CacheContract.lua), não
+        // a existência do .gba.
         File baseGba = new File(saveDir, "firered.gba");
-        if (USA_SHA1.equals(sha1) || !baseGba.exists()) {
+        boolean baseImported = new File(saveDir, "firered/rom-cache.complete").exists();
+        if (USA_SHA1.equals(sha1) || (!baseImported && !baseGba.exists())) {
             dest = baseGba;
             okText = Page.t(lang, "okGame");
 

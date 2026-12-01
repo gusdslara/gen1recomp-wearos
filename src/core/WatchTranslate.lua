@@ -8,9 +8,11 @@
 -- other ROM.  Recipes hold addresses only; every word shown comes from the
 -- player's own ROM.
 --
--- On the first launch in a language (or after the recipe or the ROM change)
--- the texts are decoded once and cached in the save folder (CACHE_DIR);
--- later launches just load that cache.  When the script bundle loads, the
+-- When a language ROM arrives (or the recipe changes) the texts are decoded
+-- once and cached in the save folder (CACHE_DIR), and the language ROM is
+-- deleted: later launches only load that cache (bring-your-own-ROM: the
+-- watch keeps the decoded cache, never the ROM).  Sending the ROM again
+-- rebuilds the cache.  When the script bundle loads, the
 -- translated texts replace the English ones (patchBundle, called from
 -- src/core/game3/scripting/space.lua).  Text the recipe does not cover yet,
 -- or that does not decode cleanly, stays in English.
@@ -21,7 +23,7 @@
 --
 -- Language ROM: <save folder>/idioma/<file>, sent by the player like the game
 -- ROM (RomInbox.java places it there) or pushed with adb.  No build carries
--- one.
+-- one, and it is removed as soon as its cache is built.
 
 local Watch = require("src.core.Watch")
 local WatchText = require("src.core.WatchText")
@@ -127,6 +129,21 @@ function WT.findRom(spec)
     end
   end
   return nil
+end
+
+-- Delete a language ROM once its texts and font are cached, plus any
+-- half-written copy RomInbox.java left next to it (<name>.part).
+function WT.removeRom(path)
+  local f = fs()
+  if not (f and f.remove) then return false end
+  local ok, removed = pcall(f.remove, path)
+  pcall(f.remove, path .. ".part")
+  if ok and removed then
+    print("[watch-lang] removed " .. path .. " (cache built)")
+    return true
+  end
+  print("[watch-lang] could not remove " .. path)
+  return false
 end
 
 ------------------------------------------------------------- serialize --
@@ -608,22 +625,29 @@ function WT.start(version)
   local recipePath = WT.RECIPE_DIR .. "/" .. spec.recipe
   local recipeSrc = readFile(recipePath)
   if not recipeSrc then log("language " .. lang .. ": " .. recipePath .. " missing") return false end
-  local romPath, info = WT.findRom(spec)
-  if not romPath then
-    log(string.format("language %s: no ROM in %s/ (%s), English text", lang, WT.ROM_DIR, spec.roms[1]))
-    return false
-  end
-  local stamp = table.concat({ WT.FORMAT, lang, #recipeSrc, romPath, info.size or 0, info.modtime or 0 }, ":")
-  local active = loadCache(lang, stamp)
-  if active then
-    log(string.format("%s: %d texts from cache", lang, #active.entries))
-  else
+  -- The cache only depends on the recipe: the ROM it came from is gone.
+  local stamp = table.concat({ WT.FORMAT, lang, #recipeSrc }, ":")
+  local romPath = WT.findRom(spec)
+  local active
+  if romPath then
+    -- a ROM on the watch is a new one (the last was deleted once cached)
     local ok, built, why = pcall(buildCache, lang, spec, romPath, stamp, recipeSrc)
     if not ok or not built then
       log("language " .. lang .. " failed: " .. tostring(ok and why or built))
+      active = loadCache(lang, stamp)
+      if not active then return false end
+    else
+      active = built
+      WT.removeRom(romPath)
+    end
+  else
+    active = loadCache(lang, stamp)
+    if not active then
+      log(string.format("language %s: no cache and no ROM in %s/ (%s), English text",
+        lang, WT.ROM_DIR, spec.roms[1]))
       return false
     end
-    active = built
+    log(string.format("%s: %d texts from cache", lang, #active.entries))
   end
   WT.active = active
   if active.font then WT.installFont(active.font) end

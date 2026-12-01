@@ -75,8 +75,9 @@ function Shell.new(onBoot, opts)
     return self
   end
   self:_go("splash", nil, true)
-  -- a mobile picker copy / USB drop / adb push waiting in the save folder
-  if mobile() then
+  -- a mobile picker copy / USB drop / adb push waiting in the save folder,
+  -- or a ROM dropped into a handheld's lovegame/ folder
+  if mobile() or self.job.dropFolder then
     local ready = {}
     for _, g in ipairs(Library.readyGames()) do ready[g.id] = true end
     if self.job:importPending(ready) then self:_go("importing", nil, true) end
@@ -254,12 +255,17 @@ end
 
 function Shell:_canPick()
   if mobile() then return love.system.pickFile ~= nil end
+  -- handhelds have no picker: "Choose a ROM" scans the game folder
+  if self.job.dropFolder then return true end
   if os.getenv("PORTMASTER") == "1" then return false end
   local ok, HostPicker = pcall(require, "src.core.HostPicker")
   return ok and HostPicker.available()
 end
 
 local function quote(s) return (s:gsub("'", "")) end
+
+-- the Windows picker's throwaway copy (see pickerCommands)
+local PICK_COPY_NAME = "gen1recomp_rom_pick.bin"
 
 local function pickerCommands()
   local name = osName()
@@ -273,7 +279,7 @@ local function pickerCommands()
       "$d.Title='" .. prompt .. "';",
       "$d.Filter='ROM (*.gb;*.gbc;*.gba;*.zip)|*.gb;*.gbc;*.gba;*.zip|All files (*.*)|*.*';",
       HostPicker.WIN_SHOW,
-      "$t=Join-Path $env:TEMP 'gen1recomp_rom_pick.bin';",
+      "$t=Join-Path $env:TEMP '" .. PICK_COPY_NAME .. "';",
       "Copy-Item -LiteralPath $d.FileName -Destination $t -Force;",
       "[Console]::OutputEncoding=[Text.Encoding]::UTF8;",
       "[Console]::Write($t)}",
@@ -299,6 +305,17 @@ function Shell:pick()
     end
     return
   end
+  if self.job.dropFolder then
+    local ready = {}
+    for _, g in ipairs(Library.readyGames()) do ready[g.id] = true end
+    if self.job:importPending(ready) then
+      self:_go("importing", nil, true)
+    else
+      self.notice = T("noRomInFolder")
+      self.list:setItems(self:_build(), true)
+    end
+    return
+  end
   local HostPicker = require("src.core.HostPicker")
   self._pick = HostPicker.start(pickerCommands())
   if not self._pick then
@@ -314,7 +331,11 @@ function Shell:_pumpPick()
   if state == "pending" then return end
   self._pick = nil
   output = tostring(output or ""):gsub("^%s+", ""):gsub("%s+$", "")
-  if output ~= "" then self.job:startPath(output) end
+  if output == "" then return end
+  -- The Windows dialog copies the pick to %TEMP% (non-ASCII paths); that
+  -- copy is ours and is deleted as soon as it has been read.
+  local temporary = output:lower():find(PICK_COPY_NAME, 1, true) ~= nil
+  self.job:startPath(output, { temporary = temporary })
 end
 
 -- The mobile picker copied the pick into the save folder.

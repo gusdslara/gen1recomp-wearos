@@ -180,6 +180,45 @@ local function readDroppedFile(file)
   return data, readError
 end
 
+-- Handheld builds (PortMaster, RG34XXSP stock OS, muOS/Knulli/TrimUI): no
+-- file picker, the player drops the ROM next to the game (lovegame/), which
+-- LOVE mounts as the source folder, so it shows up at the "" root.
+local HANDHELD_ENV = {
+  "HANDHELD", "POKEPORT_HANDHELD", "PORTMASTER", "POKEPORT_PORTMASTER",
+  "POKEPORT_RG34XXSP", "TRIMUI", "MUOS", "KNULLI",
+}
+function RomImport.handheldHost(getenv)
+  getenv = getenv or os.getenv
+  for _, name in ipairs(HANDHELD_ENV) do
+    if getenv(name) == "1" then return true end
+  end
+  return false
+end
+
+-- Delete a ROM file that sits at the "" root (save folder on a phone or
+-- watch, the game folder on a handheld).  love.filesystem.remove only
+-- reaches the save folder, so the file is removed by its real path first.
+-- Only bare ROM names: never a path, never anything else.
+local function removeRootRom(name)
+  if type(name) ~= "string" or name:find("[/\\]") or not isRomFilename(name) then
+    return false
+  end
+  local fs = love.filesystem
+  local okReal, real = pcall(function()
+    return fs.getRealDirectory and fs.getRealDirectory(name)
+  end)
+  if okReal and type(real) == "string" and real ~= "" then
+    local SaveData = require("src.core.SaveData")
+    if SaveData.removeNative(real .. "/" .. name) then
+      Logger.info("removed the imported ROM %s/%s", real, name)
+      return true
+    end
+  end
+  local ok, removed = pcall(fs.remove, name)
+  return ok and removed or false
+end
+RomImport._removeRootRom = removeRootRom
+
 -- The version a ROM hash belongs to, when that game is offered in this
 -- build (src/import/SecretGames gates unreleased ones).
 local function versionForSha1(hash)
@@ -213,8 +252,13 @@ local function unsupportedRomText(hash)
 end
 
 -- A .gb/.gbc/.gba sitting at the save-directory root (a mobile picker copy,
--- a USB / adb drop) whose game is not imported yet.
-function RomImport.findPendingRom(ready)
+-- a USB / adb drop, a handheld's lovegame/ folder) whose game is not
+-- imported yet.  With `sweep`, a complete, verified ROM whose game IS
+-- already imported is deleted on the way: the game runs from its cache and
+-- never needs the ROM again (bring-your-own-ROM: keep only the cache).
+-- Files of the wrong size or an unknown dump are left alone -- a copy may
+-- still be in progress, or the file is not ours to judge.
+function RomImport.findPendingRom(ready, sweep)
   ready = ready or {}
   for _, name in ipairs(love.filesystem.getDirectoryItems("")) do
     if isRomFilename(name) and love.filesystem.getInfo(name, "file") then
@@ -223,6 +267,8 @@ function RomImport.findPendingRom(ready)
         local version = versionForSha1(sha1(data))
         if version and not ready[version] then
           return name, data, version
+        elseif version and sweep then
+          removeRootRom(name)
         end
       end
     end
@@ -238,6 +284,9 @@ function RomImport.new(onComplete, opts)
   local self = setmetatable({
     onComplete = onComplete,
     mobileFileBridge = mobileOS == "Android" or mobileOS == "iOS",
+    -- the ROM arrives as a file at the "" root (phone/watch save folder, a
+    -- handheld's lovegame/), consumed once the import succeeds
+    dropFolder = mobileOS == "Android" or mobileOS == "iOS" or RomImport.handheldHost(),
     workState = nil,
     importing = nil,
     completeVersion = nil,
@@ -252,6 +301,13 @@ end
 
 function RomImport:setError(message, version)
   require("src.import.CacheFs").prefix = ""
+  -- A phone/watch copy in the save folder is ours (the picker, the watch
+  -- inbox or adb put it there): a failed import must not leave the ROM
+  -- behind.  A handheld's lovegame/ file is the player's own, kept so they
+  -- can retry or replace it.
+  local consume = self._consume
+  self._consume = nil
+  if consume and consume.onError then removeRootRom(consume.name) end
   self.workState = "error"
   self.errorVersion = version or self.importing
   self.importing = nil
@@ -276,8 +332,20 @@ end
 -- Verify + extract a ROM.  `displayName` is shown while it works; a bare
 -- name (no path separator) on a mobile host is the save-dir copy, deleted
 -- once the import succeeds.
-function RomImport:startData(data, displayName)
+function RomImport:startData(data, displayName, opts)
   if self.workState == "working" then return end
+  opts = opts or {}
+  -- the root file this import consumes: deleted on success (and, for a
+  -- phone/watch copy, on failure too)
+  self._consume = nil
+  local consumeName = opts.consume
+  if consumeName == nil and self.dropFolder and type(displayName) == "string"
+      and not displayName:find("[/\\]") and not opts.external then
+    consumeName = displayName
+  end
+  if consumeName and love.filesystem.getInfo(consumeName, "file") then
+    self._consume = { name = consumeName, onError = self.mobileFileBridge }
+  end
   if type(data) ~= "string" then
     self:setError("The selected file could not be read.")
     return
@@ -421,11 +489,11 @@ function RomImport:_completeImport(version, prefix, displayName)
   pcall(function()
     require("src.import.RomSources").remember(version, { sha1 = self.romSha1, at = os.time() })
   end)
-  -- the consumed save-dir copy (mobile picker / USB / adb drop)
-  if self.mobileFileBridge and type(displayName) == "string"
-      and not displayName:find("[/\\]") then
-    love.filesystem.remove(displayName)
-  end
+  -- the consumed ROM file (mobile picker / watch inbox / USB / adb drop,
+  -- a handheld's lovegame/): only the cache stays
+  local consume = self._consume
+  self._consume = nil
+  if consume then removeRootRom(consume.name) end
   self.importing = nil
   self.workState = "complete"
   self.completeVersion = version
@@ -485,14 +553,25 @@ function RomImport:update()
   until love.timer.getTime() - started >= 0.008
 end
 
-function RomImport:startPath(path)
+-- opts.temporary: `path` is a throwaway copy (the Windows picker's
+-- %TEMP%\gen1recomp_rom_pick.bin); it is deleted as soon as it is read,
+-- whether or not the import then succeeds.
+function RomImport:startPath(path, opts)
   if not path then return end
+  opts = opts or {}
   local data, readError = readExternalPath(path)
+  if opts.temporary then
+    local ok, removeError = require("src.core.SaveData").removeNative(path)
+    if not ok and data then
+      Logger.warn("could not delete the picker copy %s: %s", path, tostring(removeError))
+    end
+  end
   if not data then
     self:setError("Could not read the selected file: " .. tostring(readError))
     return
   end
-  self:startData(data, path:match("[^/\\]+$") or path)
+  -- a picked path is the player's file wherever it lives: never consumed
+  self:startData(data, path:match("[^/\\]+$") or path, { external = true })
 end
 
 function RomImport:filedropped(file)
@@ -503,15 +582,15 @@ function RomImport:filedropped(file)
     return
   end
   local name = file:getFilename() or ""
-  self:startData(data, name:match("[^/\\]+$") or name)
+  self:startData(data, name:match("[^/\\]+$") or name, { external = true })
 end
 
 -- A mobile picker / USB copy waiting in the save folder: import it.
 function RomImport:importPending(ready)
   if self.workState == "working" then return false end
-  local name, data = RomImport.findPendingRom(ready)
+  local name, data = RomImport.findPendingRom(ready, self.dropFolder)
   if not name then return false end
-  self:startData(data, name)
+  self:startData(data, name, { consume = name })
   return true
 end
 

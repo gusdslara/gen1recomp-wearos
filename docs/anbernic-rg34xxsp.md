@@ -35,6 +35,14 @@ The port ships with `portable.txt` already in place, so after import the
 saves and ROM-derived cache stay next to the game on the SD card. See
 [Portable Mode](../README.md#portable-mode) for what that means.
 
+Once a ROM has imported successfully the port **deletes it from
+`lovegame/`**: the game runs from the generated cache and never reads the
+ROM again, so only the cache stays on the card. A ROM that fails to import
+(wrong dump, wrong size) is left where it is so you can replace it. To
+re-import later (a new port version that needs a fresh cache), copy the ROM
+into `lovegame/` again. A ROM for a game that is already imported is also
+removed the next time the launcher scans the folder.
+
 Only the canonical 1 MiB US carts import:
 
 - Red: `ea9bcae617fdf159b045185467ae58b2e4a48b9a`

@@ -124,6 +124,10 @@ local T = {
   pickerMissing = { pt = "Não há seletor de arquivos aqui.", es = "No hay selector de archivos aquí.",
     en = "There is no file picker here.", fr = "Pas de sélecteur de fichiers ici.",
     de = "Hier gibt es keine Dateiauswahl.", it = "Nessun selettore di file qui.", ru = "Здесь нет выбора файлов." },
+  noRomInFolder = { pt = "Nenhuma ROM nova na pasta do jogo.", es = "No hay ninguna ROM nueva en la carpeta del juego.",
+    en = "No new ROM in the game folder.", fr = "Aucune nouvelle ROM dans le dossier du jeu.",
+    de = "Keine neue ROM im Spielordner.", it = "Nessuna nuova ROM nella cartella del gioco.",
+    ru = "В папке игры нет новой ROM." },
   imported = { pt = "%s pronto", es = "%s listo", en = "%s ready", fr = "%s prêt", de = "%s bereit",
     it = "%s pronto", ru = "%s готов" },
 }
