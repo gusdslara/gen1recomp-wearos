@@ -104,7 +104,7 @@ return function(game)
   ok(until_(function() return getmetatable(top()) == require("src.ui.ChoiceBox") end, "a", 120),
      "the union attendant asks to go in")
   tap("a")
-  ok(until_(shows("at least two"), "a", 60), "one POKEMON gets the need-two line: " .. boxText())
+  ok(until_(shows("two or"), "a", 60), "one POKEMON gets the need-two line: " .. boxText())
   shot("01_need_two")
   ok(until_(atWorld, "a", 120), "the refusal closes")
   ok(ow().map.id == UnionCenters.FLOOR_2F, "the player stays on the 2F")

@@ -9,10 +9,13 @@ local TextBox = require("src.render.TextBox")
 local GATE = UnionCenters.GATE_2F
 local STAIRS = UnionCenters.STAIRS_2F
 
-local WELCOME = Strings("This is the UNION\nROOM. TRAINERS\vfrom near and far\vmeet up inside.\fWould you like to\ngo in?")
-local ENJOY = Strings("Step right in!\nHave fun!")
--- pokefirered/data/scripts/cable_club.inc:1492
-local NEED_TWO = Strings("To enter the UNION\nROOM, you must\vhave at least two\vPOKéMON.")
+-- The online UNION ROOM is a port feature (no Gen 1 cart has one), so its
+-- receptionist speaks the port's own lines, shared with the Gen 2 desk
+-- (src/world/gen2/UnionCenter2F.lua).
+local WELCOME = Strings("Welcome to the\nUNION ROOM.\fTrainers from\nevery generation\vgather here.\f"
+  .. "Would you like\nto go in?")
+local ENJOY = Strings("Right this way.\nEnjoy yourself!")
+local NEED_TWO = Strings("You need two or\nmore POKéMON in\vyour party to\vgo in.")
 
 local function say(game, text, after, opts)
   game.stack:push(TextBox.new(game, text, after, opts))

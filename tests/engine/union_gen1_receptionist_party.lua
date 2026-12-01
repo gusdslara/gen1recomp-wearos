@@ -15,7 +15,7 @@ local function game(party)
   local pushed = {}
   return {
     pushed = pushed,
-    data = { text = { _CableClubNPCMakingPreparationsText = "PREP",
+    data = { text = require("tests.label_text"){ _CableClubNPCMakingPreparationsText = "PREP",
       _CableClubNPCPleaseComeAgainText = "COME AGAIN", _WouldYouLikeToSaveText = "SAVE?" } },
     save = { flags = { EVENT_GOT_POKEDEX = true }, party = party },
     stack = { push = function(_, box) pushed[#pushed + 1] = box end },
@@ -29,7 +29,7 @@ local welcome = g1.pushed[1]
 check(welcome and welcome.opts and welcome.opts.choice, "welcome asks yes/no")
 welcome.opts.choice(true)
 local refusal = g1.pushed[2]
-check(refusal and tostring(refusal.text):find("at least two", 1, true) ~= nil,
+check(refusal and tostring(refusal.text):find("two or\nmore", 1, true) ~= nil,
   "one POKEMON gets the need-two text after YES")
 check(refusal and refusal.text ~= "SAVE?", "one POKEMON is never offered the save")
 refusal.after()

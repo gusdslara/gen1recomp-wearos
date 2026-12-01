@@ -28,8 +28,8 @@ local MOVE = {
 
 local TEXT = {
   closed = Strings.source("I'm sorry, the\nUNION ROOM isn't\vopen to you yet."),
-  -- pokefirered/data/scripts/cable_club.inc:1492
-  needTwo = Strings.source("To enter the UNION\nROOM, you must\vhave at least two\vPOKéMON."),
+  -- the port's own wording (the online UNION ROOM is a port feature)
+  needTwo = Strings.source("You need two or\nmore POKéMON in\vyour party to\vgo in."),
   intro = Strings.source(
     "Welcome to the\nUNION ROOM.\fTrainers from\nevery generation\vgather here.\f"
     .. "Would you like\nto go in?"),
