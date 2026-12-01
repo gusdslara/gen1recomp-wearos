@@ -40,15 +40,15 @@ do
   battle:onFaint(battle.enemy)
   T.eq(findText(battle), "FAKE-ENEMY " .. battle.enemy.name .. " FAKE!",
     "a translated _EnemyMonFaintedText reaches the enemy faint message")
-  Data.text._EnemyMonFaintedText = nil
+  Data.text._EnemyMonFaintedText = dofile("tests/fixture_data/text.lua")._EnemyMonFaintedText
 end
 
 -- enemy vanilla: the English literal already carries "Enemy " itself
 do
   local battle = mkbattle()
   battle:onFaint(battle.enemy)
-  T.eq(findText(battle), "Enemy " .. battle.enemy.name .. "\nfainted!",
-    "no catalog entry falls back to the English literal, Enemy included")
+  T.eq(findText(battle), "<_EnemyMonFaintedText>" .. battle.enemy.name,
+    "the fixture placeholder carries the raw name (the ROM line has its own Enemy)")
 end
 
 -- player: translated _PlayerMonFaintedText reaches onFaint
@@ -58,7 +58,7 @@ do
   battle:onFaint(battle.player)
   T.eq(findText(battle), "FAKE-PLAYER " .. battle.player.name .. " FAKE!",
     "a translated _PlayerMonFaintedText reaches the player faint message")
-  Data.text._PlayerMonFaintedText = nil
+  Data.text._PlayerMonFaintedText = dofile("tests/fixture_data/text.lua")._PlayerMonFaintedText
 end
 
 T.finish("battle_fainted_message_romtext")

@@ -116,7 +116,7 @@ fakeSelf:openPC(function() done = true end)
 -- engine/menus/pc.asm:5
 local pcOn = lastPush()
 T.eq(pcOn.kind, "text", "openPC opens with the turned-on text")
-T.check(tostring(pcOn.text):find("turned on", 1, true) ~= nil,
+T.check(tostring(pcOn.text):find("_TurnedOnPC1Text", 1, true) ~= nil,
   "the opening box is TurnedOnPC1Text")
 pcOn.onDone()
 local menu = lastPush()

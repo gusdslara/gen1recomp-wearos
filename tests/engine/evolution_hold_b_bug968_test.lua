@@ -84,7 +84,7 @@ local function dismissWithB(game, mon)
   if getmetatable(intro) ~= TextBox then
     return nil, "the \"is evolving!\" box never opened"
   end
-  if not textOf(intro):find("is evolving") then
+  if not textOf(intro):gsub("%s", ""):find("_IsEvolvingText", 1, true) then
     return nil, "the box before the movie is not _IsEvolvingText"
   end
   local top
@@ -122,7 +122,7 @@ do
          .calc(Data.pokemon.FIXMON_B, EVO_LEVEL, mon.dvs, mon.statExp).hp,
        "and Evolution.apply recalculated its stats on the new species")
     local top = game.stack:top()
-    check(getmetatable(top) == TextBox and textOf(top):find("evolved into"),
+    check(getmetatable(top) == TextBox and textOf(top):gsub("%s", ""):find("_EvolvedText", 1, true),
           "the congratulations text is what closes the movie")
   end
 end
@@ -143,7 +143,7 @@ do
   eq(evo.canceled, true, "a fresh B press cancels the evolution (#213)")
   eq(mon.species, "FIXMON_A", "and the mon keeps its species")
   local top = game.stack:top()
-  check(getmetatable(top) == TextBox and textOf(top):find("stopped evolving"),
+  check(getmetatable(top) == TextBox and textOf(top):gsub("%s", ""):find("_StoppedEvolvingText", 1, true),
         "_StoppedEvolvingText prints instead of the congratulations")
 end
 

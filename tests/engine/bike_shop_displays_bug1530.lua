@@ -43,6 +43,6 @@ end
 
 -- The line only ever comes from the ROM cache (bring-your-own-ROM): there
 -- is no literal copy in the script to fall back to
--- (tests/no_game_text_in_scripts_test.lua).
+-- (tests/no_game_text_test.lua).
 
 T.finish("bike shop display text (#1530)")

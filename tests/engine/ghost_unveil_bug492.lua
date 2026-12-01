@@ -28,7 +28,7 @@ local function newBattle()
     kind = "wild",
     queue = {},
     frame = 0,
-    data = { text = {}, pokemon = {} },
+    data = { text = require("tests.label_text")(), pokemon = {} },
     enemy = { name = "MAROWAK", sprite = REAL_SPRITE,
               mon = { species = "MAROWAK", level = 30 } },
   }, BattleState)
@@ -56,7 +56,7 @@ local ghostSprite = b.enemy.sprite
 b:queueScopeReveal()
 T.eq(#b.queue, 4, "the unveil is four queue rows")
 T.check(type(b.queue[1].text) == "string"
-        and b.queue[1].text:find("SILPH SCOPE", 1, true) ~= nil,
+        and b.queue[1].text:find("_UnveiledGhostText", 1, true) ~= nil,
   "row 1 is UnveiledGhostText")
 T.check(type(b.queue[2].fn) == "function", "row 2 starts MarowakAnim")
 T.eq(b.queue[3].wait, BattleState.GHOST_REVEAL_FRAMES,
@@ -64,7 +64,7 @@ T.eq(b.queue[3].wait, BattleState.GHOST_REVEAL_FRAMES,
 T.check(type(b.queue[4].text) == "string"
         and b.queue[4].text:find("MAROWAK", 1, true) ~= nil,
   "row 4 is WildMonAppearedText under the real name")
-T.check(b.queue[4].text:find("GHOST", 1, true) == nil,
+T.check(b.queue[4].text:find("_GhostCantBeIDdText", 1, true) == nil,
   "...and not under the disguise")
 
 -- ------------------------------------------------------------ the animation

@@ -130,7 +130,7 @@ function TrainerAI.useItem(battle, item)
   local trainerName = battle.trainer.name
   local itemName = battle.data.items[item] and battle.data.items[item].name or item
   local msgs = { romText(battle.data, "_AIBattleUseItemText",
-    "%s\nused %s!", trainerName, itemName, enemy.name) }
+    nil, trainerName, itemName, enemy.name) }
   if item == "FULL_HEAL" then
     Status.keepPenaltyOnCure(battle, enemy)
     enemy.mon.status = nil
@@ -146,7 +146,7 @@ function TrainerAI.useItem(battle, item)
     local stat = X_STAT[item]
     if (enemy.stages[stat] or 0) >= 6 or require("src.battle.Damage").statAtCap(battle, enemy, stat) then
       -- engine/battle/effects.asm:372-373
-      table.insert(msgs, romText(battle.data, "_NothingHappenedText", "Nothing happened!"))
+      table.insert(msgs, romText(battle.data, "_NothingHappenedText", nil))
       return msgs
     end
     enemy.stages[stat] = (enemy.stages[stat] or 0) + 1

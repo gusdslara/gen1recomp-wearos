@@ -127,7 +127,7 @@ do
   T.check(r.ballsAt == nil and not r.sawRows, "ghost: DrawAllPokeballs never runs")
   T.check(not r.earlyHud, "ghost: no enemy HUD under the intro text")
   local nextText = ghost.queue[1] and ghost.queue[1].text
-  T.check(type(nextText) == "string" and nextText:find("ID'd", 1, true) ~= nil,
+  T.check(type(nextText) == "string" and nextText:find("_GhostCantBeIDdText", 1, true) ~= nil,
           "ghost: GhostCantBeIDdText follows the intro text")
 end
 

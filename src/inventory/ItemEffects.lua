@@ -23,7 +23,7 @@ local function notTime(data, save)
 end
 
 local function noEffect(data)
-  return romText(data, "_ItemUseNoEffectText", "It won't have\nany effect.")
+  return romText(data, "_ItemUseNoEffectText", nil)
 end
 
 local function registeredEffect(data, itemDef)
@@ -277,7 +277,7 @@ function ItemEffects.use(data, save, itemId, target, battle, moveIndex, ow)
         if pika and player
             and math.abs(pika.cellX - player.cellX) + math.abs(pika.cellY - player.cellY) == 1 then
           return "flute_wake_pikachu", { romText(data, "_PlayedFluteHadEffectText",
-            "{PLAYER} played the\nPOKé FLUTE.") }
+            nil) }
         end
       end
       -- standing next to a not-yet-beaten Snorlax: this is the ONLY way
@@ -287,13 +287,13 @@ function ItemEffects.use(data, save, itemId, target, battle, moveIndex, ow)
       local mapId, npc = adjacentSleepingSnorlax(save, ow)
       if npc then
         return "flute_wake", { romText(data, "_PlayedFluteHadEffectText",
-          "{PLAYER} played the\nPOKé FLUTE.") },
+          nil) },
           { mapId = mapId, npc = npc }
       end
       -- otherwise: play the tune, nothing happens (ItemUsePokeFlute's
       -- PlayedFluteNoEffectText branch)
       return "flute_field", { romText(data, "_PlayedFluteNoEffectText",
-        "Played the POKé\nFLUTE.\fNow, that's a\ncatchy tune!") }
+        nil) }
     end
     local woke = false
     local function wake(mon)
@@ -310,12 +310,12 @@ function ItemEffects.use(data, save, itemId, target, battle, moveIndex, ow)
     if not woke then
       -- engine/items/item_effects.asm:1728, engine/battle/core.asm:2257 (#1882)
       return "kept", { romText(data, "_PlayedFluteNoEffectText",
-        "Played the POKé\nFLUTE.\fNow, that's a\ncatchy tune!") }
+        nil) }
     end
     return "flute", { romText(data, "_PlayedFluteHadEffectText",
                         "%s played the\nPOKé FLUTE.", save.player.name),
                       romText(data, "_FluteWokeUpText",
-                        "All sleeping\nPOKéMON woke up!") }
+                        nil) }
   end
 
   -- battle-only items (PrintItemUseTextAndRemoveItem + Heal_Ailment, #1635)
@@ -346,7 +346,7 @@ function ItemEffects.use(data, save, itemId, target, battle, moveIndex, ow)
         return "consumed", { used }, {
           useJingle = true,
           afterMessages = { romText(data, "_NothingHappenedText",
-            "Nothing happened!") },
+            nil) },
         }
       end
       b.stages[stat] = cur + 1
@@ -418,7 +418,7 @@ function ItemEffects.use(data, save, itemId, target, battle, moveIndex, ow)
     end
     -- pokered's line names no mon, so the extracted text takes no args
     -- engine/items/item_effects.asm:2035
-    return "consumed", { romText(data, "_PPRestoredText", "PP was restored.") },
+    return "consumed", { romText(data, "_PPRestoredText", nil) },
            USE_JINGLE
   end
 
@@ -463,7 +463,7 @@ function ItemEffects.use(data, save, itemId, target, battle, moveIndex, ow)
     end
     -- _PotionText's second slot is the recovered amount ({NUM:
     -- wHPBarHPDifference}); the engine fallback never prints it
-    local msgs = { romText(data, "_PotionText", "%s's HP\nwas restored!",
+    local msgs = { romText(data, "_PotionText", nil,
                      monName(data, target), target.hp - before) }
     if itemId == "FULL_RESTORE" then
       -- engine/items/item_effects.asm:1172
@@ -505,7 +505,7 @@ function ItemEffects.use(data, save, itemId, target, battle, moveIndex, ow)
       battle.participants[target] = true
     end
     return "consumed", { romText(data, "_ReviveText",
-      "%s\nis revitalized!", monName(data, target)) },
+      nil, monName(data, target)) },
            { healedFrom = 0 }
   end
 
@@ -525,7 +525,7 @@ function ItemEffects.use(data, save, itemId, target, battle, moveIndex, ow)
     require("src.world.PikachuFollower")
       .modifyHappiness(save, "LEVELUP", target)
     return "consumed", { romText(data, "_RareCandyText",
-      "%s grew\nto level %d!", monName(data, target), target.level) },
+      nil, monName(data, target), target.level) },
            { leveledTo = target.level }
   end
 
@@ -594,12 +594,12 @@ function ItemEffects.use(data, save, itemId, target, battle, moveIndex, ow)
       mv.ppUps = (mv.ppUps or 0) + 1
       mv.pp = mv.pp + require("src.pokemon.Pokemon").ppUpBonus(mdef.pp)
       return "consumed", { romText(data, "_PPIncreasedText",
-        "%s's PP\nincreased!", mdef.name) }
+        nil, mdef.name) }
     end
     -- engine/items/item_effects.asm:2001-2006
     if mdef then
       return "ppmaxed", { romText(data, "_PPMaxedOutText",
-        "%s's PP\nis maxed out.", mdef.name) }
+        nil, mdef.name) }
     end
     return "failed", { noEffect(data) }
   end
@@ -621,13 +621,13 @@ function ItemEffects.use(data, save, itemId, target, battle, moveIndex, ow)
       require("src.core.Sound").play(data, "Denied")
       local moveName = data.moves[itemDef.machine.move].name
       return "failed", { romText(data, "_MonCannotLearnMachineMoveText",
-        "%s can't\nlearn that move!",
+        nil,
         monName(data, target), moveName, moveName) }
     end
     for _, mv in ipairs(target.moves) do
       if mv.id == itemDef.machine.move then
         return "failed", { romText(data, "_AlreadyKnowsText",
-          "It knows that\nmove already!",
+          nil,
           monName(data, target), data.moves[itemDef.machine.move].name) }
       end
     end
@@ -693,7 +693,7 @@ function ItemEffects.use(data, save, itemId, target, battle, moveIndex, ow)
   end
   if itemId == "COIN_CASE" then
     return "failed", { romText(data, "_CoinCaseNumCoinsText",
-      "Coin count:\n%d", save.coins or 0) }
+      nil, save.coins or 0) }
   end
   if REPELS[itemId] then
     local steps = itemId == "REPEL" and 100 or itemId == "SUPER_REPEL" and 200 or 250

@@ -71,7 +71,7 @@ do
 
   -- TrainerBattleVictory (core.asm:915-949) order: TrainerDefeatedText,
   -- the pic scroll, PrintEndBattleText, then MoneyForWinningText
-  local defeated = findText(texts, "defeated")
+  local defeated = findText(texts, "_TrainerDefeatedText")
   local money = findText(texts, "for winning")
   T.check(defeated and defeated < loss, "the tag follows 'RED defeated ...'")
   T.check(money and money > loss + 1, "the prize line still comes last")

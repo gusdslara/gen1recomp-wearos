@@ -64,7 +64,7 @@ do
   local intro = game.stack:top()
   if check(getmetatable(intro) == TextBox,
            "_IsEvolvingText goes up in a real bordered text box first") then
-    check(textOf(intro):find("is evolving"),
+    check(textOf(intro):gsub("%s", ""):find("_IsEvolvingText", 1, true),
           "and it is the cart's line: " .. textOf(intro))
     check(intro.stay ~= nil and not intro.stay.prompt,
           "which waits for no button (IsEvolvingText ends in `done`) "
@@ -111,7 +111,7 @@ do
   local box = game.stack:top()
   if check(getmetatable(box) == TextBox, "and the result text is a text box") then
     local said = textOf(box)
-    check(said:find("evolved") and said:find("into"),
+    check(said:find("_EvolvedText") and said:find("_IntoText"),
           "_EvolvedText + _IntoText print together: " .. said)
     check(not said:find("Congratulations"),
           "no fabricated \"Congratulations!\" line (it is in no ROM)")

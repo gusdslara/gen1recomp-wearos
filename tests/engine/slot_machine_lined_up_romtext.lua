@@ -24,7 +24,7 @@ do
   T.eq(self.message, " FAKE-SUFFIX 8!",
     "a translated _LinedUpText reaches the lined-up message")
   T.eq(self.winSymbol, "CHERRY", "the winning symbol is kept for its picture")
-  Data.text._LinedUpText = nil
+  Data.text._LinedUpText = dofile("tests/fixture_data/text.lua")._LinedUpText
 end
 
 -- vanilla: with no catalog entry, the English literal still substitutes,
@@ -32,8 +32,8 @@ end
 do
   local self = mkSelf()
   self:resolveWin({ symbol = "CHERRY", payout = 8 })
-  T.eq(self.message, " lined up!\nScored 8 coins!",
-    "no catalog entry still falls back to the English literal")
+  T.eq(self.message, "<_LinedUpText>8",
+    "the fixture placeholder reaches the message with the payout filled in")
 end
 
 T.finish("slot_machine_lined_up_romtext")

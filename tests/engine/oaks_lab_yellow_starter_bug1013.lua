@@ -94,7 +94,7 @@ end
 
 local save = giveThrough(nil)
 T.eq(#pushed, 1, "a plain gift puts one box up")
-T.check(tostring(pushed[1].text):find("nickname", 1, true) ~= nil,
+T.check(tostring(pushed[1].text):find("_DoYouWantToNicknameText", 1, true) ~= nil,
   "that box is AskName's question")
 T.check(pushed[1].opts and pushed[1].opts.choice ~= nil,
   "AskName is a YES/NO, not a plain box")

@@ -968,7 +968,7 @@ local function install(s, host)
     if choice == "fight" then
       local legal = self.g3uLegal or Gen1Screen.menuFor(bs:legal())
       if not legal.any and legal.struggle then
-        self:say(self:romText("_NoMovesLeftText", "%s has no\nmoves left!", self.player.name))
+        self:say(self:romText("_NoMovesLeftText", nil, self.player.name))
         self.g3uPick = { kind = "move", slot = 0 }
         self.phase = "messages"
         self.afterQueue = "g3uMenu"
@@ -990,9 +990,9 @@ local function install(s, host)
     local legal = self.g3uLegal or Gen1Screen.menuFor(bs:legal())
     if not legal.slots[index] then
       if self.player.disabledSlot == index or (move.pp or 0) > 0 then
-        self:say(self:romText("_MoveDisabledText", "The move is\ndisabled!"))
+        self:say(self:romText("_MoveDisabledText", nil))
       else
-        self:say(self:romText("_MoveNoPPText", "No PP left for\nthis move!"))
+        self:say(self:romText("_MoveNoPPText", nil))
       end
       self.phase = "messages"
       self.afterQueue = "g3uMenu"
@@ -1041,11 +1041,11 @@ local function install(s, host)
           local refusal
           -- engine/battle/core.asm:2403
           if mon == self.player.mon then
-            refusal = self:romText("_AlreadyOutText", "%s is\nalready out!", self.player.name)
+            refusal = self:romText("_AlreadyOutText", nil, self.player.name)
           elseif mon.hp <= 0 then
-            refusal = self:romText("_NoWillText", "There's no will\nto fight!")
+            refusal = self:romText("_NoWillText", nil)
           elseif not idx or not legal.switches[idx] then
-            refusal = self:romText("_CantEscapeText", "Can't escape!")
+            refusal = self:romText("_CantEscapeText", nil)
           end
           if refusal then
             if menu then menu:refuse(refusal) end

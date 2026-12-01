@@ -177,7 +177,7 @@ do
   end
   local box = game.stack:top()
   if check(getmetatable(box) == TextBox, "the result text follows the cry") then
-    check(textOf(box):find("evolved"), "and it is _EvolvedText + _IntoText")
+    check(textOf(box):find("_EvolvedText"), "and it is _EvolvedText + _IntoText")
   end
   check(frame - doneFrame >= CRY_FRAMES - 2,
         "PlayCry blocked the text for the whole cry (home/pokemon.asm:145-149)")
@@ -213,7 +213,7 @@ do
   end
   local box = game.stack:top()
   if check(getmetatable(box) == TextBox, "the stopped-evolving text follows") then
-    check(textOf(box):find("stopped evolving"), "and it is _StoppedEvolvingText")
+    check(textOf(box):gsub("%s", ""):find("_StoppedEvolvingText", 1, true), "and it is _StoppedEvolvingText")
   end
   check(frame - cancelFrame >= CRY_FRAMES - 2, "after the whole cry")
   eq(mon.species, "FIXMON_A", "the mon kept its species")

@@ -452,7 +452,7 @@ function Status.beforeMove(battler, rng, battle, selectedMoveId)
       local shown = moves and moves[selectedMoveId] and moves[selectedMoveId].name
                     or tostring(selectedMoveId)
       table.insert(msgs, romText(battle and battle.data, "_MoveIsDisabledText",
-        "%s's\n%s is\ndisabled!", {
+        nil, {
           USER = name(battler), ["RAM:wNameBuffer"] = shown,
         }))
       return false, msgs, nil, onomatopoeiaKind, onomatopoeiaIndex

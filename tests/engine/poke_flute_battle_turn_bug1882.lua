@@ -11,7 +11,7 @@ local ItemEffects = require("src.inventory.ItemEffects")
 local data = {
   items = { POKE_FLUTE = { id = "POKE_FLUTE", index = 49, name = "POKé FLUTE" },
             POTION = { id = "POTION", index = 1, name = "POTION", price = 300 } },
-  text = {},
+  text = require("tests.label_text")(),
 }
 
 local function newSave(status)
@@ -38,7 +38,7 @@ do
   local battle = newBattle(save, nil)
   local result, msgs = ItemEffects.use(data, save, "POKE_FLUTE", nil, battle)
   eq(result, "kept", "nothing asleep still takes the turn")
-  check(msgs and msgs[1] and msgs[1]:find("catchy"),
+  check(msgs and msgs[1] and msgs[1]:find("_PlayedFluteNoEffectText", 1, true),
         "and prints PlayedFluteNoEffectText")
   eq(save.inventory.POKE_FLUTE, 1, "the flute is a key item, never consumed")
 end

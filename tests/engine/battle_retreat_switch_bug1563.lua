@@ -101,7 +101,7 @@ do
   battle.game.save.party[2].hp = 0
   opts.onSwitch(battle.game.save.party[2])
   T.check(battle.queue[1] and battle.queue[1].text
-          and battle.queue[1].text:find("no will", 1, true) ~= nil,
+          and battle.queue[1].text:find("_NoWillText", 1, true) ~= nil,
     "HasMonFainted prints NoWillText")
   T.check(battle.queue[2] and battle.queue[2].fn ~= nil, "and queues the reprompt")
   battle.queue[2].fn()
@@ -111,7 +111,7 @@ do
   battle.queue, battle.nextInsert = {}, 0
   opts.onSwitch(battle.player.mon)
   T.check(battle.queue[1] and battle.queue[1].text
-          and battle.queue[1].text:find("already out", 1, true) ~= nil,
+          and battle.queue[1].text:find("_AlreadyOutText", 1, true) ~= nil,
     "AlreadyOutText for the mon that is already out")
   T.check(battle.queue[2] and battle.queue[2].fn ~= nil, "which also reprompts")
 end
@@ -153,7 +153,7 @@ do
   save.party[2].hp = 0
   captured.onSwitch(save.party[2])
   T.check(battle.queue[1] and battle.queue[1].text
-          and battle.queue[1].text:find("no will", 1, true) ~= nil,
+          and battle.queue[1].text:find("_NoWillText", 1, true) ~= nil,
     "a fainted SHIFT pick prints NoWillText first")
   T.check(battle.queue[2] and battle.queue[2].ui ~= nil,
     "then the picker goes straight back up, ahead of the send-out")
@@ -162,7 +162,7 @@ do
   battle.queue, battle.nextInsert = {}, 0
   captured.onSwitch(battle.player.mon)
   T.check(battle.queue[1] and battle.queue[1].text
-          and battle.queue[1].text:find("already out", 1, true) ~= nil,
+          and battle.queue[1].text:find("_AlreadyOutText", 1, true) ~= nil,
     "an already-out SHIFT pick prints AlreadyOutText")
   T.check(battle.queue[2] and battle.queue[2].ui ~= nil, "and reprompts too")
 

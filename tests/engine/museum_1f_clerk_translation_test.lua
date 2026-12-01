@@ -57,6 +57,6 @@ T.eq(pushed[2].text, TRANSLATED._Museum1FScientist1ComeAgainText,
   "declining opens the translated come-again box")
 
 -- there is no English literal behind these labels any more: the line only
--- ever comes from the ROM cache (tests/no_game_text_in_scripts_test.lua)
+-- ever comes from the ROM cache (tests/no_game_text_test.lua)
 
 T.finish("museum_1f_clerk_translation_test")

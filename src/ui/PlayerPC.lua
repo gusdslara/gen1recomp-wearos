@@ -137,7 +137,7 @@ local function withdraw(game)
   -- players_pc.asm:144-149: an empty list is never opened
   if next(pc) == nil then
     game.stack:push(TextBox.new(game, romText(game.data, "_NothingStoredText",
-      "There is nothing\nstored."), nil, { noSound = true }))
+      nil), nil, { noSound = true }))
     return
   end
   game.stack:push(pcList(game, buildItems(game, Bag.pcRows(game.save, game.data)), {
@@ -145,7 +145,7 @@ local function withdraw(game)
     messageBox = true,
     -- players_pc.asm:151-152 WhatToWithdrawText, printed before the list
     footer = romText(game.data, "_WhatToWithdrawText",
-      "What do you want\nto withdraw?"),
+      nil),
     noSound = true, -- PlayerPCMenu holds BIT_NO_MENU_BUTTON_SOUND (#570)
     onChoose = function(item, list)
       if leftOnCancel(item, list) then return end
@@ -158,7 +158,7 @@ local function withdraw(game)
         Bag.pcRemove(game.save, item.value, qty, game.data, item.slot)
         Sound.play(game.data, "Withdraw_Deposit")
         list:showCompletion(romText(game.data, "_WithdrewItemText",
-          "Withdrew\n%s.{PROMPT}", itemName(game, item.value)),
+          nil, itemName(game, item.value)),
           function() refreshRows(list, buildItems(game, Bag.pcRows(game.save, game.data))) end) -- engine/menus/players_pc.asm:191
       end)
     end,
@@ -179,7 +179,7 @@ local function deposit(game)
   -- players_pc.asm:90-95: an empty bag never reaches the list
   if #order == 0 then
     game.stack:push(TextBox.new(game, romText(game.data, "_NothingToDepositText",
-      "You have nothing\nto deposit."), nil, { noSound = true }))
+      nil), nil, { noSound = true }))
     return
   end
   game.stack:push(pcList(game, buildItems(game, Bag.rows(game.save, game.data)), {
@@ -187,7 +187,7 @@ local function deposit(game)
     messageBox = true,
     -- players_pc.asm:97-98 WhatToDepositText, printed before the list
     footer = romText(game.data, "_WhatToDepositText",
-      "What do you want\nto deposit?"),
+      nil),
     noSound = true, -- PlayerPCMenu holds BIT_NO_MENU_BUTTON_SOUND (#570)
     onChoose = function(item, list)
       if leftOnCancel(item, list) then return end
@@ -200,7 +200,7 @@ local function deposit(game)
         Bag.remove(game.save, item.value, qty, game.data, item.slot)
         Sound.play(game.data, "Withdraw_Deposit")
         list:showCompletion(romText(game.data, "_ItemWasStoredText",
-          "%s was\nstored via PC.{PROMPT}", itemName(game, item.value)),
+          nil, itemName(game, item.value)),
           function()
             refreshRows(list, buildItems(game, Bag.rows(game.save, game.data)))
           end) -- engine/menus/players_pc.asm:137
@@ -214,7 +214,7 @@ local function toss(game)
   -- players_pc.asm:196-201: an empty list is never opened
   if next(pc) == nil then
     game.stack:push(TextBox.new(game, romText(game.data, "_NothingStoredText",
-      "There is nothing\nstored."), nil, { noSound = true }))
+      nil), nil, { noSound = true }))
     return
   end
   game.stack:push(pcList(game, buildItems(game, Bag.pcRows(game.save, game.data)), {
@@ -222,7 +222,7 @@ local function toss(game)
     messageBox = true,
     -- players_pc.asm:205-206 WhatToTossText, printed before the list
     footer = romText(game.data, "_WhatToTossText",
-      "What do you want\nto toss away?"),
+      nil),
     noSound = true, -- PlayerPCMenu holds BIT_NO_MENU_BUTTON_SOUND (#570)
     onChoose = function(item, list)
       if leftOnCancel(item, list) then return end
@@ -242,7 +242,7 @@ local function toss(game)
             if yes then
               Bag.pcRemove(game.save, item.value, qty, game.data, item.slot)
               list:showCompletion(romText(game.data, "_ThrewAwayItemText",
-                "Threw away\n%s.{PROMPT}", itemName(game, item.value)),
+                nil, itemName(game, item.value)),
                 function() refreshRows(list, buildItems(game, Bag.pcRows(game.save, game.data))) end) -- engine/menus/players_pc.asm:240
             else
               list.footer = nil
@@ -276,7 +276,7 @@ function PlayerPC.new(game, opts)
   local menu = Menu.new(game, rows, { tx = 0, ty = 0, tw = 16, th = 10,
        noSound = true, onCancel = logOff })
   local prompt = TextBox.strip(romText(game.data, "_WhatDoYouWantText",
-    "What do you want\nto do?"))
+    nil))
   for _, row in ipairs(rows) do
     local onSelect = row.onSelect
     if row.keepOpen and onSelect then

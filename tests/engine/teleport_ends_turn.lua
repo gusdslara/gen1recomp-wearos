@@ -94,7 +94,7 @@ local texts2 = drain(stayed)
 
 T.eq(stayed.result, nil, "a failed escape decides nothing")
 T.eq(stayed.afterQueue, "menu", "the turn hands back to the menu")
-T.check(saidWith(texts2, "But, it failed!"), "the failed Teleport says so")
+T.check(saidWith(texts2, "_ButItFailedText"), "the failed Teleport says so")
 T.check(saidWith(texts2, "FIX SING"), "the player still moves")
 T.eq(stayed.enemy.mon.status, "SLP", "the foe still falls asleep")
 T.eq(sing2.pp, 14, "the move that ran spent its PP")

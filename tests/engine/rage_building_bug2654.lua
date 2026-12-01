@@ -76,8 +76,8 @@ do
   local b = rager()
   b:performMove(b.player, b.enemy, { id = "FIX_LEAFISH", pp = 25 })
   local t = texts(b)
-  local crit = find(t, "Critical hit!")
-  local super = find(t, "super")
+  local crit = find(t, "_CriticalHitText")
+  local super = find(t, "_SuperEffectiveText")
   local rage = find(t, "RAGE is building!")
   local rose = find(t, "rose!")
   T.check(crit and super and rage and rose, "crit, effectiveness, rage and rose rows all queued")
@@ -105,7 +105,7 @@ do
   b:performMove(b.player, b.enemy, { id = "FIX_TACKLE", pp = 35 })
   local t = texts(b)
   T.eq(find(t, "RAGE is building!"), nil, "maxed attack stays silent")
-  T.eq(find(t, "Nothing happened!"), nil, "maxed attack prints no fallback either")
+  T.eq(find(t, "_NothingHappenedText"), nil, "maxed attack prints no fallback either")
   T.eq(b.enemy.stages.attack, 6, "stage stays at +6")
 end
 
@@ -128,7 +128,7 @@ do
   T.eq(count(t, "RAGE is building!"), 3, "rage builds once per strike")
   T.eq(count(t, "rose!"), 3, "a rose line per strike")
   T.eq(b.enemy.stages.attack, 3, "three strikes, three stages")
-  local multi = find(t, "times!")
+  local multi = (find(t, "_MultiHitText") or find(t, "_HitXTimesText"))
   local lastRose
   for i, s in ipairs(t) do if s:find("rose!", 1, true) then lastRose = i end end
   T.check(multi and lastRose and lastRose < multi, "hit count text follows the last strike's rage")
@@ -145,8 +145,8 @@ do
   local t = texts(b)
   T.eq(b.enemy.mon.hp, 0, "the second strike knocks the rager out")
   T.eq(count(t, "RAGE is building!"), 1, "only the first strike built rage")
-  T.eq(find(t, "times!"), nil, "no hit count text when a strike faints the target")
-  T.check(find(t, "fainted!") ~= nil, "the target faints")
+  T.eq((find(t, "_MultiHitText") or find(t, "_HitXTimesText")), nil, "no hit count text when a strike faints the target")
+  T.check(find(t, "FaintedText") ~= nil, "the target faints")
 end
 
 Data.moves.FIX_BOOM = {
@@ -167,7 +167,7 @@ for _, arm in ipairs({
   T.check(find(t, "attack missed!") ~= nil, arm.label .. ": the Explosion missed")
   T.eq(b.player.mon.hp, 0, arm.label .. ": the exploder still faints")
   local rage = find(t, "RAGE is building!")
-  local faint = find(t, "fainted!")
+  local faint = find(t, "FaintedText")
   T.check(rage ~= nil, arm.label .. ": a missed Explosion still builds rage")
   T.check(rage and faint and rage < faint, arm.label .. ": rage text precedes the exploder's faint")
   T.eq(b.enemy.stages.attack, 1, arm.label .. ": stage +1 after the miss")

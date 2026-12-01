@@ -166,7 +166,7 @@ do
 
     local box = game.stack:top()
     if check(isBox(box), "the grew-to-level line prints over the open bag") then
-      check(box.text:find("level 6", 1, true) ~= nil,
+      check(box.text:find("<_RareCandyText>FIXMON C6", 1, true) ~= nil,
             "and it names the new level: " .. tostring(box.text))
     end
     -- RareCandyText: text_far, sound_get_item_1, text_promptbutton

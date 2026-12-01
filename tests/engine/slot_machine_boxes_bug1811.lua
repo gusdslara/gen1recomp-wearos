@@ -33,7 +33,7 @@ package.loaded["src.ui.SlotMachine"] = nil
 local SlotMachine = require("src.ui.SlotMachine")
 
 local game = {
-  data = { field = { slotWheels = {} }, text = {} },
+  data = { field = { slotWheels = {} }, text = require("tests.label_text")() },
   save = { coins = 100 },
 }
 

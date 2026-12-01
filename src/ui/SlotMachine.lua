@@ -362,7 +362,7 @@ function SlotMachine:resolveWin(win)
   self.winSymbol = sym
   self.message = require("src.render.TextBox").strip(
     romText(self.game.data, "_LinedUpText",
-      " lined up!\nScored %d coins!", pay))
+      nil, pay))
   -- .flashScreenLoop: flip rBGP, wait 5 frames, b times.  The coins are not
   -- credited until the player dismisses the "lined up" text (see startPayout).
   self.stage = "flash"

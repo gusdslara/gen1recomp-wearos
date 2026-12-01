@@ -286,7 +286,7 @@ function LinkBattle.new(game, net, opts)
   -- _TrainerWantsToFightText (data/text/text_2.asm:1257): wIsInBattle == 2
   -- takes PrintBeginningBattleText's .trainerBattle arm, link included
   self.introText = self:romText("_TrainerWantsToFightText",
-    "%s wants\nto fight!", theirName)
+    nil, theirName)
   self.remoteHashes = {}
   self.localHashes = {}
   self.remoteParts = {}

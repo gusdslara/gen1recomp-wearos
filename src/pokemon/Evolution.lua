@@ -149,7 +149,7 @@ function Evolution.learnEvolutionMoves(game, mon, onDone)
       -- (learn_move.asm), so the jingle rides the box
       game.stack:push(TextBox.new(game,
         romText(game.data, "_LearnedMove1Text",
-          "%s learned\n%s!", name, mdef.name), nextStep,
+          nil, name, mdef.name), nextStep,
         TextBox.soundOpts(game, "Get_Item1")))
     else
       -- LearnMoveFromLevelUp with a full moveset: the forget UI
@@ -209,7 +209,7 @@ function Evolution.evolve(game, mon, newSpecies, onDone, via, batch)
   -- IsEvolvingText, DelayFrames 50; ClearScreenArea then wipes rows 0-11
   -- ONLY, so the box rides through EvolveMon (evos_moves.asm:120-134)
   local isEvolving = romText(game.data, "_IsEvolvingText",
-    "What?\n%s is\nevolving!", oldName)
+    nil, oldName)
   if love.image and love.image.newImageData then
     local intro
     intro = TextBox.new(game, isEvolving, nil, { stay = {
@@ -244,8 +244,8 @@ function Evolution.evolve(game, mon, newSpecies, onDone, via, batch)
   Evolution.apply(game, mon, newSpecies, via)
   -- EvolvedText then IntoText in the same box (evos_moves.asm:136-150)
   local msg = isEvolving .. "\f"
-    .. romText(game.data, "_EvolvedText", "%s evolved", oldName)
-    .. romText(game.data, "_IntoText", "\ninto %s!",
+    .. romText(game.data, "_EvolvedText", nil, oldName)
+    .. romText(game.data, "_IntoText", nil,
          game.data.pokemon[newSpecies].name)
   game.stack:push(TextBox.new(game, msg, function()
     -- re-run the evolved species' level-up learn check before onDone

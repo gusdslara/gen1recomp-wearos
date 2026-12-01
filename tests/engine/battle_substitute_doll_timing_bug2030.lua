@@ -67,7 +67,7 @@ for _, animations in ipairs({ true, false }) do
   local anim = indexOf(battle, function(it) return it.anim == "FIX_SUBSTITUTE" end)
   local fn = indexOf(battle, function(it) return it.fn ~= nil end)
   local said = indexOf(battle, function(it)
-    return it.text and it.text:find("SUBSTITUTE!", 1, true) ~= nil
+    return it.text and it.text:find("_SubstituteText", 1, true) ~= nil
   end)
 
   T.check(used ~= nil, label .. ": the announcement is queued")

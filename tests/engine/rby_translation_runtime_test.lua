@@ -186,7 +186,7 @@ T.eq(drawn[4] and drawn[4].text, "ID n°00042",
 -- Oak's demo step must resolve the ROM label, not translate the label name.
 local OakSpeech = require("src.ui.OakSpeech")
 local oakGame = {
-  data = { text = { _OakSpeechText2A = "MONDE TRADUIT" } },
+  data = { text = require("tests.label_text"){ _OakSpeechText2A = "MONDE TRADUIT" } },
   stack = { push = function(_, state) pushed = state end },
 }
 local oak = setmetatable({
@@ -218,7 +218,7 @@ end
 local Overworld = require("src.world.OverworldController")
 local hookLabels, menuItems
 local pcGame = {
-  data = { text = {} },
+  data = { text = require("tests.label_text")() },
   save = {
     flags = { EVENT_MET_BILL = true },
     player = { name = "RED" }, hallOfFame = {},

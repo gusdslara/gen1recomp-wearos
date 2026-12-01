@@ -68,7 +68,7 @@ do
   fakeSelf:applyFieldPoison()
   T.eq(pushed[1] and pushed[1].text, "FAKE " .. (mon.nickname or "FIXMON A") .. " FAKE!",
     "a translated _PokemonFaintedText reaches the field-poison faint message")
-  Data.text._PokemonFaintedText = nil
+  Data.text._PokemonFaintedText = dofile("tests/fixture_data/text.lua")._PokemonFaintedText
 end
 
 -- vanilla: no catalog entry, English literal
@@ -82,8 +82,8 @@ do
 
   fakeSelf:applyFieldPoison()
   T.eq(pushed[1] and pushed[1].text,
-    (mon.nickname or "FIXMON A") .. "\nfainted!",
-    "no catalog entry falls back to the English fainted literal")
+    "<_PokemonFaintedText>" .. (mon.nickname or "FIXMON A"),
+    "the fixture placeholder carries the fainted mon's name")
 end
 
 -- ---- useSoftboiledFieldMove: _ItemUseNoEffectText / _PotionText ----
@@ -99,7 +99,7 @@ do
   T.check(ok == false, "a full-HP target reports no effect")
   T.eq(pushed[1] and pushed[1].text, "FAKE-NOEFFECT!",
     "a translated _ItemUseNoEffectText reaches the no-effect message")
-  Data.text._ItemUseNoEffectText = nil
+  Data.text._ItemUseNoEffectText = dofile("tests/fixture_data/text.lua")._ItemUseNoEffectText
 end
 
 do
@@ -115,7 +115,7 @@ do
   T.eq(pushed[1] and pushed[1].text,
     "FAKE " .. (target.nickname or "FIXMON B") .. " healed 10!",
     "a translated _PotionText reaches the heal message, amount included")
-  Data.text._PotionText = nil
+  Data.text._PotionText = dofile("tests/fixture_data/text.lua")._PotionText
 end
 
 -- vanilla: no catalog entry, the fallback's single %s slot still fills
@@ -131,8 +131,8 @@ do
   local ok = fakeSelf:useSoftboiledFieldMove(user, target)
   T.check(ok == true, "a damaged target heals successfully (vanilla)")
   T.eq(pushed[1] and pushed[1].text,
-    (target.nickname or "FIXMON B") .. "'s HP\nwas restored!",
-    "no catalog entry falls back to the English literal (no amount shown)")
+    "<_PotionText>" .. (target.nickname or "FIXMON B") .. "9",
+    "the fixture placeholder carries the target and the amount")
 end
 
 package.loaded["src.core.Sound"] = realSound

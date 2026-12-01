@@ -25,8 +25,10 @@ package.loaded["src.render.Font"] = {
   width = function(text) return glyphs(text) * 8 end,
   split = function(text)
     local out = {}
-    for s in tostring(text):gmatch("[%z\1-\127\194-\244][\128-\191]*") do
-      out[#out + 1] = s
+    -- spans like the real Font.split ({ from, to } byte offsets), so a
+    -- line long enough to wrap is cut the way TextBox expects
+    for from, s in tostring(text):gmatch("()([%z\1-\127\194-\244][\128-\191]*)") do
+      out[#out + 1] = { from = from, to = from + #s - 1, s = s }
     end
     return out
   end,
@@ -65,7 +67,7 @@ local function newGame(money, ballCount)
   game = {
     data = {
       items = { POKE_BALL = { name = "POKe BALL", price = 200 } },
-      text = {
+      text = require("tests.label_text"){
         _PokemartItemBagFullText = BAG_FULL,
         _PokemartNotEnoughMoneyText = NO_MONEY,
         _PokemartAnythingElseText = ANYTHING,

@@ -325,11 +325,11 @@ function EffectRegistry.runDamaging(battle, ctx, record)
     -- PrintCriticalOHKOText zeroes wCriticalHitOrOHKO after printing
     -- (core.asm:3809-3811); DisplayEffectiveness re-reads its own flag (#1720)
     if critPending then
-      battle:sayNext(romText(battle.data, "_CriticalHitText", "Critical hit!"))
+      battle:sayNext(romText(battle.data, "_CriticalHitText", nil))
       critPending = false
     end
     if ohkoPending then
-      battle:sayNext(romText(battle.data, "_OHKOText", "One-hit KO!"))
+      battle:sayNext(romText(battle.data, "_OHKOText", nil))
       ohkoPending = false
     end
     -- PrintCriticalOHKOText closes with `ld c, 20 / jp DelayFrames` at its
@@ -341,9 +341,9 @@ function EffectRegistry.runDamaging(battle, ctx, record)
     battle:waitNext(Timing.CRIT_OHKO_TEXT)
     -- engine/battle/display_effectiveness.asm:1
     if info.typeMult > 10 then
-      battle:sayNext(romText(battle.data, "_SuperEffectiveText", "It's super\neffective!"))
+      battle:sayNext(romText(battle.data, "_SuperEffectiveText", nil))
     elseif info.typeMult < 10 then
-      battle:sayNext(romText(battle.data, "_NotVeryEffectiveText", "It's not very\neffective..."))
+      battle:sayNext(romText(battle.data, "_NotVeryEffectiveText", nil))
     end
     if Runtime.wants("battle.damage_dealt") then
       Runtime.emit("battle.damage_dealt", {
@@ -364,9 +364,9 @@ function EffectRegistry.runDamaging(battle, ctx, record)
   if hits > 1 and target.mon.hp > 0 then
     -- player: _MultiHitText; enemy: _HitXTimesText (always plural)
     if user.isPlayer then
-      battle:sayNext(romText(battle.data, "_MultiHitText", "Hit the enemy\n%d times!", hits))
+      battle:sayNext(romText(battle.data, "_MultiHitText", nil, hits))
     else
-      battle:sayNext(romText(battle.data, "_HitXTimesText", "Hit %d times!", hits))
+      battle:sayNext(romText(battle.data, "_HitXTimesText", nil, hits))
     end
   end
 

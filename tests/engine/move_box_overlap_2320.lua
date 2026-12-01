@@ -15,13 +15,13 @@ do
     items = { PP_UP = { name = "PP UP" } },
     moves = { LICK = { name = "LICK", pp = 30 } },
     pokemon = { GENGAR = { name = "GENGAR" } },
-    text = {},
+    text = require("tests.label_text")(),
   }
   local t = { species = "GENGAR", hp = 20, stats = { hp = 20 },
               moves = { { id = "LICK", pp = 48, ppUps = 3 } } }
   local result, payload = ItemEffects.use(Data, {}, "PP_UP", t, nil, 1)
   eq(result, "ppmaxed", "PP UP on a move with 3 PP Ups reports maxed out")
-  eq(payload and payload[1], "LICK's PP\nis maxed out.", "and prints PPMaxedOutText")
+  eq(payload and payload[1], "<_PPMaxedOutText>LICK", "and prints PPMaxedOutText")
   eq(t.moves[1].ppUps, 3, "the move is untouched")
 end
 
@@ -67,7 +67,7 @@ local function newGame()
                 SURF = { name = "SURF" }, MEGA_PUNCH = { name = "MEGA PUNCH", pp = 20 } },
       pokemon = { GENGAR = { name = "GENGAR" } },
       statuses = {},
-      text = {},
+      text = require("tests.label_text")(),
     },
   }
   game.stack = {
@@ -242,7 +242,7 @@ do
   game.stack:pop()
   ask.opts.choice(true)
   local forget = game.stack:top()
-  check(forget.fake and forget.text:find("Which move should", 1, true) ~= nil,
+  check(forget.fake and forget.text:find("_WhichMoveToForgetText", 1, true) ~= nil,
         "YES types WhichMoveToForgetText")
   check(forget.opts and forget.opts.stay ~= nil, "as a done-text stay box")
   eq(m.selecting, false, "the forget list waits for the text")
@@ -263,12 +263,12 @@ do
 
   press(m, "a")
   local hm = game.stack:top()
-  check(hm.fake and hm.text:find("HM techniques", 1, true) ~= nil, "SURF is refused")
+  check(hm.fake and hm.text:find("_HMCantDeleteText", 1, true) ~= nil, "SURF is refused")
   eq(m.selecting, false, "the forget box is gone under the refusal")
   game.stack:pop()
   hm.onDone()
   local again = game.stack:top()
-  check(again.fake and again.text:find("Which move should", 1, true) ~= nil,
+  check(again.fake and again.text:find("_WhichMoveToForgetText", 1, true) ~= nil,
         "then the prompt types again")
   finishBox(game)
   eq(m.selecting, true, "and the forget list comes back")

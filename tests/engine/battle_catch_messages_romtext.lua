@@ -42,7 +42,7 @@ do
   battle:storeCaughtMon()
   T.eq(findText(battle, "FAKE-DEX"), "FAKE-DEX " .. battle.enemy.name .. " FAKE!",
     "a translated _ItemUseBallText06 reaches the new-Pokedex-data message")
-  Data.text._ItemUseBallText06 = nil
+  Data.text._ItemUseBallText06 = dofile("tests/fixture_data/text.lua")._ItemUseBallText06
 end
 
 -- full party, EVENT_MET_BILL true: box transfer via _ItemUseBallText07
@@ -52,7 +52,7 @@ do
   battle:storeCaughtMon()
   T.eq(findText(battle, "FAKE-BILL"), "FAKE-BILL " .. battle.enemy.name .. " FAKE!",
     "EVENT_MET_BILL true routes through the translated _ItemUseBallText07")
-  Data.text._ItemUseBallText07 = nil
+  Data.text._ItemUseBallText07 = dofile("tests/fixture_data/text.lua")._ItemUseBallText07
 end
 
 -- full party, EVENT_MET_BILL false: box transfer via _ItemUseBallText08
@@ -62,7 +62,7 @@ do
   battle:storeCaughtMon()
   T.eq(findText(battle, "FAKE-SOMEONE"), "FAKE-SOMEONE " .. battle.enemy.name .. " FAKE!",
     "EVENT_MET_BILL false routes through the translated _ItemUseBallText08")
-  Data.text._ItemUseBallText08 = nil
+  Data.text._ItemUseBallText08 = dofile("tests/fixture_data/text.lua")._ItemUseBallText08
 end
 
 -- vanilla, full party, EVENT_MET_BILL true: English literal, BILL's PC

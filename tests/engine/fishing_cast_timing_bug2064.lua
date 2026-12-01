@@ -113,7 +113,8 @@ local FakeBox = { new = function(_, text, onDone, opts)
 end }
 local fakeGame = {
   data = { items = { OLD_ROD = { name = "OLD ROD" },
-                     SUPER_ROD = { name = "SUPER ROD" } } },
+                     SUPER_ROD = { name = "SUPER ROD" } },
+           text = require("tests.label_text")() },
   save = { player = { name = "RED" } },
   stack = { push = function(_, box) pushed[#pushed + 1] = box end },
 }
@@ -149,31 +150,31 @@ eq(dryBox.opts.auto.delay, 190, "a dry cast holds 190 frames")
 local vow = fakeOw("down")
 pushed = {}
 OverworldState.fishVerdict(vow, nil, false)
-eq(pushed[1].text, "Not even a nibble!", "no bite on a map with a group")
+eq(pushed[1].text, "<_NoNibbleText>", "no bite on a map with a group")
 pushed[1].onDone()
 eq(vow.fishing, nil, "the rod OAM goes out with the box")
 eq(vow.fishPose, 10, "the pose holds the #384 tail")
 
 pushed = {}
 OverworldState.fishVerdict(vow, nil, true)
-eq(pushed[1].text, "Looks like there's\nnothing here.",
+eq(pushed[1].text, "<_NothingHereText>",
    "wRodResponse = 2 prints _NothingHereText (item_effects.asm:2855)")
 
 pushed = {}
 OverworldState.fishVerdict(vow, { species = "MAGIKARP", level = 5 }, false)
-eq(pushed[1].text, "Oh!\nIt's a bite!", "a hooked fish announces itself")
+eq(pushed[1].text, "<_ItsABiteText>", "a hooked fish announces itself")
 
 pool = nil
 local nothing = cast("SUPER_ROD", fakeOw("down"))
 pushed = {}
 nothing.onDone()
-eq(pushed[1].text, "Looks like there's\nnothing here.",
+eq(pushed[1].text, "<_NothingHereText>",
    "a SUPER ROD on a group-less map says nothing here")
 pool = { { species = "TENTACOOL", level = 15 } }
 local nibble = cast("SUPER_ROD", fakeOw("down"))
 pushed = {}
 nibble.onDone()
-eq(pushed[1].text, "Not even a nibble!",
+eq(pushed[1].text, "<_NoNibbleText>",
    "a SUPER ROD on a real group that rolled nothing says not even a nibble")
 
 T.finish("fishing_cast_timing_bug2064")

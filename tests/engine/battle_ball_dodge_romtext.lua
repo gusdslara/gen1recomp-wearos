@@ -70,18 +70,17 @@ do
   for _, t in ipairs(texts) do
     T.check(not t:find("\f", 1, true), "no queued message still carries a raw \\f")
   end
-  Data.text._ItemUseBallText00 = nil
+  Data.text._ItemUseBallText00 = dofile("tests/fixture_data/text.lua")._ItemUseBallText00
 end
 
--- vanilla: no catalog entry still falls back to the two English pages,
--- split the same way
+-- there is no English fallback any more: with the fixture placeholder
+-- (one page) the line still reaches the queue as a single message
 do
   local battle = mkbattle()
   battle:throwBall("FIX_BALL")
   runThrowBallAct(battle)
   local texts = textEntries(battle)
-  T.eq(texts[1], "It dodged the\nthrown BALL!", "vanilla page 1")
-  T.eq(texts[2], "This POKéMON\ncan't be caught!", "vanilla page 2")
+  T.eq(texts[1], "<_ItemUseBallText00>", "the cached line reaches the queue")
 end
 
 T.finish("battle_ball_dodge_romtext")

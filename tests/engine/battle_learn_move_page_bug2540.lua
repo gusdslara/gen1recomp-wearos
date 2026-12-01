@@ -2,6 +2,10 @@ package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local T = require("tests.modkit")
 local Data = T.fixtures.fresh()
+-- line-shaped stand-ins for the ROM's learned / did-not-learn lines (the
+-- repository carries no game text): the page split is what is under test
+Data.text._LearnedMove1Text = "{RAM:wLearnMoveMonName} L1\n{RAM:wStringBuffer} L2"
+Data.text._DidNotLearnText = "{RAM:wLearnMoveMonName}\nD1\v{RAM:wStringBuffer} D2"
 local Font = require("src.render.Font")
 Font.load(Data)
 local BattleState = require("src.battle.BattleState")
@@ -56,7 +60,7 @@ do
   battle.msgHold = true
   onDone(true)
   local name = mon.nickname or Data.pokemon[mon.species].name
-  local want = glyphs(name .. " learned\n" .. mdef.name .. "!")
+  local want = glyphs(name .. " L1\n" .. mdef.name .. " L2")
   local got = shownStrings(battle)
   T.eq(got[1], want[1], "the held page is the learned line 1")
   T.eq(got[2], want[2], "the held page is the learned line 2")
@@ -69,7 +73,7 @@ do
   battle.shown = { { 1, 2, 3 } }
   onDone(false)
   local name = mon.nickname or Data.pokemon[mon.species].name
-  local want = glyphs(name .. "\ndid not learn\v" .. mdef.name .. "!")
+  local want = glyphs(name .. "\nD1\v" .. mdef.name .. " D2")
   local got = shownStrings(battle)
   T.eq(#got, 2, "the did-not-learn hold is two lines")
   T.eq(got[1], want[2], "line 1 is the did-not-learn line")

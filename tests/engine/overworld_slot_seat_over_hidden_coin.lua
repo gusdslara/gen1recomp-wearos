@@ -67,7 +67,7 @@ do
   T.check(handled == true, "shared seat handles A with a COIN CASE and no coins")
   T.eq(game.save.coins, 0, "shared seat pays no hidden coins")
   T.check(not (game.save.hiddenTaken or {})[MAP_ID .. "_12_15"], "shared seat sets no hiddenTaken key")
-  T.check(text(1):find("any coins", 1, true) ~= nil, "shared seat prints the no-coins slot text")
+  T.check(text(1):find("_GameCornerNoCoinsText", 1, true) ~= nil, "shared seat prints the no-coins slot text")
 end
 
 do
@@ -82,7 +82,7 @@ do
   mkGame({ coins = 0 })
   local handled = fakeSelf:tryHiddenObject(12, 15)
   T.check(handled == true, "shared seat without a COIN CASE still answers")
-  T.check(text(1):find("COIN CASE", 1, true) ~= nil, "shared seat asks for a COIN CASE")
+  T.check(text(1):find("_GameCornerCoinCaseText", 1, true) ~= nil, "shared seat asks for a COIN CASE")
 end
 
 do

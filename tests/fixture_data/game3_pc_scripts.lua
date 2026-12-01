@@ -9,14 +9,15 @@ local function T(s) return TextIR.fromAscii(s) end
 
 local M = {}
 
+-- Placeholders, not the game's text: the real lines come from the ROM.
 M.TEXT = {
-  Text_BootedUpPC = T("{PLAYER} booted up the PC."),
-  Text_AccessWhichPC = T("Which PC should be accessed?"),
-  Text_UsualPCServicesUnavailable = T("The usual PC services aren't\\navailable…"),
-  Text_AccessedSomeonesPC = T("Accessed someone's PC."),
-  Text_OpenedPkmnStorage = T("POKéMON Storage System opened."),
-  Text_AccessedPlayersPC = T("Accessed {PLAYER}'s PC."),
-  Text_AccessedProfOaksPC = T("Accessed PROF. OAK's PC…"),
+  Text_BootedUpPC = T("<Text_BootedUpPC>{PLAYER}"),
+  Text_AccessWhichPC = T("<Text_AccessWhichPC>"),
+  Text_UsualPCServicesUnavailable = T("<Text_UsualPCServicesUnavailable>"),
+  Text_AccessedSomeonesPC = T("<Text_AccessedSomeonesPC>"),
+  Text_OpenedPkmnStorage = T("<Text_OpenedPkmnStorage>"),
+  Text_AccessedPlayersPC = T("<Text_AccessedPlayersPC>{PLAYER}"),
+  Text_AccessedProfOaksPC = T("<Text_AccessedProfOaksPC>"),
 }
 
 M.SCRIPTS = {

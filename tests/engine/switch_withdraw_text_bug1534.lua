@@ -65,10 +65,10 @@ do
   local rows = drain(battle)
 
   local wIdx = indexOf(rows, function(r)
-    return r.text and r.text:find("Come back!", 1, true) ~= nil
+    return r.text and r.text:find("_ComeBackText", 1, true) ~= nil
   end)
   T.check(wIdx ~= nil, "the withdraw line is queued")
-  T.eq(rows[wIdx].text, oldNick .. " enough!\nCome back!",
+  T.eq(rows[wIdx].text, "<_PlayerMon2Text>" .. oldNick .. "<_EnoughText><_ComeBackText>",
     "an untouched foe gives the `enough!` variant")
   T.eq(rows[wIdx].auto, true, "the page ends `done`, so it never waits on A")
   T.eq(rows[wIdx].autoDelay, Timing.SWITCH_PLAYER_MON,
@@ -77,7 +77,7 @@ do
     "the outgoing mon is still in the slot while the line prints")
 
   local sIdx = indexOf(rows, function(r)
-    return r.text and r.text:find("! ", 1, true) and r.text:find("Come back!", 1, true) == nil
+    return r.text and r.text:find("! ", 1, true) and r.text:find("_ComeBackText", 1, true) == nil
   end)
   T.check(sIdx ~= nil and sIdx > wIdx, "the send-out shout follows the withdraw line")
   T.eq(rows[sIdx].auto, true, "the send-out page ends `done` too (#1472)")
@@ -98,10 +98,10 @@ do
     battle.enemy.mon.hp = max - math.floor(dropPercent * quarter / 25)
     return battle:withdrawText(nick)
   end
-  T.eq(withdrawAt(0), nick .. " enough!\nCome back!", "no damage -> `enough!`")
-  T.eq(withdrawAt(50), nick .. " OK!\nCome back!", "30-69 -> `OK!`")
-  T.eq(withdrawAt(80), nick .. " good!\nCome back!", "70+ -> `good!`")
-  T.eq(withdrawAt(10), nick .. " \nCome back!", "1-29 -> no adjective at all")
+  T.eq(withdrawAt(0), "<_PlayerMon2Text>" .. nick .. "<_EnoughText><_ComeBackText>", "no damage -> `enough!`")
+  T.eq(withdrawAt(50), "<_PlayerMon2Text>" .. nick .. "<_OKExclamationText><_ComeBackText>", "30-69 -> `OK!`")
+  T.eq(withdrawAt(80), "<_PlayerMon2Text>" .. nick .. "<_GoodText><_ComeBackText>", "70+ -> `good!`")
+  T.eq(withdrawAt(10), "<_PlayerMon2Text>" .. nick .. "<_ComeBackText>", "1-29 -> no adjective at all")
 end
 
 -- ---------------------------------------------------------------------
@@ -115,7 +115,7 @@ do
   battle:openReplacementMenu()
   local rows = drain(battle)
   T.check(indexOf(rows, function(r)
-    return r.text and r.text:find("Come back!", 1, true) ~= nil
+    return r.text and r.text:find("_ComeBackText", 1, true) ~= nil
   end) == nil, "the post-faint replacement prints no withdraw line")
 end
 

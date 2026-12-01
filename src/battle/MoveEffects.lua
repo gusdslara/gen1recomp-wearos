@@ -35,7 +35,7 @@ end
 -- the flag and reintroduce primaryEffectFailed's animation bug
 -- (BattleState.lua).
 local function butItFailed(battle)
-  return { romText(battle.data, "_ButItFailedText", "But, it failed!"), failed = true }
+  return { romText(battle.data, "_ButItFailedText", nil), failed = true }
 end
 
 -- Stat names as printed (data/battle/stat_mod_names.asm
@@ -60,12 +60,12 @@ local function changeStage(battle, who, stat, delta, fromEnemy)
   local cur = who.stages[stat] or 0
   local new = math.max(-6, math.min(6, cur + delta))
   if new == cur then
-    return { romText(battle.data, "_NothingHappenedText", "Nothing happened!"), failed = true }
+    return { romText(battle.data, "_NothingHappenedText", nil), failed = true }
   end
   -- pokered/engine/battle/effects.asm:508
   if delta > 0 and Damage.statAtCap(battle, who, stat) then
     who.stages[stat] = new - 1
-    return { romText(battle.data, "_NothingHappenedText", "Nothing happened!"), failed = true }
+    return { romText(battle.data, "_NothingHappenedText", nil), failed = true }
   end
   who.stages[stat] = new
   -- effects.asm:414-415
@@ -324,7 +324,7 @@ MoveEffects.primary = {
       target.skipMove = true
     end
     target.mon.status = nil
-    return { romText(battle.data, "_StatusChangesEliminatedText", "All STATUS changes\nare eliminated!") }
+    return { romText(battle.data, "_StatusChangesEliminatedText", nil) }
   end,
 
   -- substitute.asm reaches its PlayCurrentMoveAnimation / AnimationSubstitute
@@ -350,7 +350,7 @@ MoveEffects.primary = {
     -- ../pokered/engine/battle/move_effects/substitute.asm:34-40
     local zeroHpBug = not (battle.ruleset and battle.ruleset.substituteZeroHpBug == false)
     if user.mon.hp < cost or (not zeroHpBug and user.mon.hp == cost) then
-      return { romText(battle.data, "_TooWeakSubstituteText", "Too weak to make\na SUBSTITUTE!"),
+      return { romText(battle.data, "_TooWeakSubstituteText", nil),
                failed = true }
     end
     user.mon.hp = user.mon.hp - cost
@@ -366,7 +366,7 @@ MoveEffects.primary = {
       battle:actNext(function() user.substitutePending = nil end)
     end
     -- _SubstituteText
-    return { romText(battle.data, "_SubstituteText", "It created a\nSUBSTITUTE!") }
+    return { romText(battle.data, "_SubstituteText", nil) }
   end,
 
   CONVERSION_EFFECT = function(battle, user, target)
@@ -431,13 +431,13 @@ MoveEffects.primary = {
     target.disabledTurns = battle.rng(1, 8)
     local id = target.curMoves[slot].id
     -- _MoveWasDisabledText: "X's / MOVE was / disabled!"
-    return { romText(battle.data, "_MoveWasDisabledText", "%s's\n%s was\ndisabled!",
+    return { romText(battle.data, "_MoveWasDisabledText", nil,
       { TARGET = displayName(target),
         ["RAM:wNameBuffer"] = battle.data.moves[id].name }) }
   end,
 
   SPLASH_EFFECT = function(battle)
-    return { romText(battle.data, "_NoEffectText", "No effect!") }
+    return { romText(battle.data, "_NoEffectText", nil) }
   end,
 }
 
@@ -601,7 +601,7 @@ MoveEffects.full = {
       -- no immunity check: SetDamageEffects skips AdjustDamageForMoveType (#616)
       local dmg = fixedDamageFor(ctx)
       if not dmg then
-        return nil, romText(ctx.battle.data, "_ButItFailedText", "But, it failed!")
+        return nil, romText(ctx.battle.data, "_ButItFailedText", nil)
       end
       return dmg, plainInfo()
     end,
@@ -618,7 +618,7 @@ MoveEffects.full = {
       local blocked = immuneMsg(ctx)
       if blocked then return false, blocked end
       if TurnOrder.effectiveSpeed(ctx.user) < TurnOrder.effectiveSpeed(ctx.target) then
-        return false, romText(ctx.battle.data, "_ButItFailedText", "But, it failed!")
+        return false, romText(ctx.battle.data, "_ButItFailedText", nil)
       end
       return true
     end,
@@ -644,7 +644,7 @@ MoveEffects.full = {
     -- only works on sleeping targets (checked before damage)
     gate = function(ctx)
       if ctx.target.mon.status ~= "SLP" then
-        return false, romText(ctx.battle.data, "_ButItFailedText", "But, it failed!")
+        return false, romText(ctx.battle.data, "_ButItFailedText", nil)
       end
       return true
     end,
@@ -730,7 +730,7 @@ MoveEffects.full = {
     afterDamage = function(ctx)
       local battle = ctx.battle
       battle.payDay = (battle.payDay or 0) + 2 * ctx.user.mon.level
-      ctx.say(romText(ctx.battle.data, "_CoinsScatteredText", "Coins scattered\neverywhere!"))
+      ctx.say(romText(ctx.battle.data, "_CoinsScatteredText", nil))
     end,
   },
   SWIFT_EFFECT = { neverMiss = true },
@@ -783,14 +783,14 @@ MoveEffects.full = {
           battle.afterQueue = "finish"
         elseif move.id == "TELEPORT" then
           battle:cancelMoveAnim()
-          ctx.say(romText(ctx.battle.data, "_ButItFailedText", "But, it failed!"))
+          ctx.say(romText(ctx.battle.data, "_ButItFailedText", nil))
         else
           battle:cancelMoveAnim()
           ctx.say(romText(ctx.battle.data, "_DidntAffectText", "It didn't affect\n%s!", displayName(target)))
         end
       elseif move.id == "TELEPORT" then
         battle:cancelMoveAnim()
-        ctx.say(romText(ctx.battle.data, "_ButItFailedText", "But, it failed!"))
+        ctx.say(romText(ctx.battle.data, "_ButItFailedText", nil))
       else
         battle:cancelMoveAnim()
         ctx.say(romText(ctx.battle.data, "_IsUnaffectedText", "%s\nis unaffected!", displayName(target)))
@@ -811,7 +811,7 @@ MoveEffects.full = {
     callsMove = function(ctx)
       local last = ctx.target.lastMove
       if not last then
-        ctx.say(romText(ctx.battle.data, "_MirrorMoveFailedText", "The MIRROR MOVE\nfailed!"))
+        ctx.say(romText(ctx.battle.data, "_MirrorMoveFailedText", nil))
         return nil
       end
       return last

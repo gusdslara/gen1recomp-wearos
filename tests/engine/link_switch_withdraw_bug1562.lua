@@ -43,13 +43,13 @@ local seenA, seenB = watch(battleA), watch(battleB)
 local function count(list, needle)
   local n = 0
   for _, text in ipairs(list) do
-    if text and text:find(needle, 1, true) then n = n + 1 end
+    if text and (text:find(needle, 1, true) or text:gsub("%s", ""):find(needle, 1, true)) then n = n + 1 end
   end
   return n
 end
 local function firstIndex(list, needle)
   for i, text in ipairs(list) do
-    if text and text:find(needle, 1, true) then return i end
+    if text and (text:find(needle, 1, true) or text:gsub("%s", ""):find(needle, 1, true)) then return i end
   end
 end
 
@@ -80,16 +80,16 @@ for _ = 1, 60000 do
 end
 
 T.check(switched, "the host got a menu phase to switch from")
-T.eq(count(seenA, "Come back!"), 1,
+T.eq(count(seenA, "_ComeBackText"), 1,
   "RetreatMon prints once, for the voluntary switch only")
 T.check(retreatSeen, "AnimateRetreatingPlayerMon runs on the switcher")
-T.eq(count(seenB, "drew"), 1, "the peer prints AIBattleWithdrawText once")
+T.eq(count(seenB, "_AIBattleWithdrawText"), 1, "the peer prints AIBattleWithdrawText once")
 
-local withdrawA = firstIndex(seenA, "Come back!")
+local withdrawA = firstIndex(seenA, "_ComeBackText")
 local sendA = firstIndex(seenA, "Go! ") or firstIndex(seenA, "Do it! ")
            or firstIndex(seenA, "Get'm! ")
 T.check(sendA ~= nil and withdrawA < sendA, "the recall line comes before the send-out")
-local withdrawB = firstIndex(seenB, "drew")
+local withdrawB = firstIndex(seenB, "_AIBattleWithdrawText")
 local sendB = firstIndex(seenB, "sent\nout")
 T.check(sendB ~= nil and withdrawB < sendB, "and so does the peer's withdraw line")
 

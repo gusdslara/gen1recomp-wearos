@@ -45,7 +45,7 @@ do
   T.check(anims[2].hit == nil, "wAnimationType 0 adds no shake or blink layer")
   local text, anim
   for i, item in ipairs(battle.queue) do
-    if item.text and item.text:find("confusion", 1, true) then text = text or i end
+    if item.text and item.text:find("_HurtItselfText", 1, true) then text = text or i end
     if item.anim == "POUND" then anim = i end
   end
   T.check(text and anim and text < anim, "HurtItselfText prints before the animation")

@@ -159,7 +159,7 @@ local function useStone(game)
   if not (intro and intro.textBox and intro.opts and intro.opts.stay) then
     return nil, "the \"is evolving!\" box never opened"
   end
-  if not tostring(intro.text):find("evolving") then
+  if not tostring(intro.text):gsub("%s", ""):find("_IsEvolvingText", 1, true) then
     return nil, "the box before the movie is not _IsEvolvingText"
   end
   intro.opts.stay.onShown()
@@ -210,7 +210,7 @@ do
     local box = game.stack:top()
     if check(box ~= nil and box.textBox == true,
              "ItemUseNoEffect prints its box") then
-      check(tostring(box.text):find("effect") ~= nil,
+      check(tostring(box.text):find("_ItemUseNoEffectText", 1, true) ~= nil,
             "and it is _ItemUseNoEffectText")
     end
     check(game.stack.states[#game.stack.states - 1] == picker,

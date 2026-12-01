@@ -879,9 +879,9 @@ function BattleState.newWild(game, species, level, opts)
   self.enemy = makeBattler(game.data, Pokemon.new(game.data, species, level), false)
   markSeen(game, species)
   if opts and opts.hooked then
-    self.introText = self:romText("_HookedMonAttackedText", "The hooked\n%s\nattacked!", self.enemy.name)
+    self.introText = self:romText("_HookedMonAttackedText", nil, self.enemy.name)
   else
-    self.introText = self:romText("_WildMonAppearedText", "Wild %s\nappeared!", self.enemy.name)
+    self.introText = self:romText("_WildMonAppearedText", nil, self.enemy.name)
   end
   prewarmCries(self)
   return self
@@ -1049,7 +1049,7 @@ local function disguiseAsGhost(self)
   self.enemy.sprite = getImage("assets/generated/battle/front/ghost.png",
                                monPalette(self.data, self.enemy.mon.species))
   -- _EnemyAppearedText (data/text/text_2.asm:1251-1255) has no article
-  self.introText = self:romText("_EnemyAppearedText", "%s\nappeared!", self.enemy.name)
+  self.introText = self:romText("_EnemyAppearedText", nil, self.enemy.name)
 end
 
 -- Pokémon Tower ghosts (engine/battle/core.asm): without the Silph Scope
@@ -1099,7 +1099,7 @@ function BattleState:queueScopeReveal()
     if ghostObj then self.enemy.sprite = ghostObj end
   end)
   table.insert(self.queue, { wait = BattleState.GHOST_REVEAL_FRAMES })
-  self:say(self:romText("_WildMonAppearedText", "Wild %s\nappeared!",
+  self:say(self:romText("_WildMonAppearedText", nil,
                    self.ghostReal and self.ghostReal.name or self.enemy.name))
 end
 
@@ -1847,14 +1847,14 @@ function BattleState:withdrawText(name)
   end
   local word = ""
   if drop <= 0 then
-    word = self:romText("_EnoughText", "enough!")
+    word = self:romText("_EnoughText", nil)
   elseif drop >= 70 then
-    word = self:romText("_GoodText", "good!")
+    word = self:romText("_GoodText", nil)
   elseif drop >= 30 then
-    word = self:romText("_OKExclamationText", "OK!")
+    word = self:romText("_OKExclamationText", nil)
   end
-  return self:romText("_PlayerMon2Text", "%s ", name) .. word
-         .. self:romText("_ComeBackText", "\nCome back!")
+  return self:romText("_PlayerMon2Text", nil, name) .. word
+         .. self:romText("_ComeBackText", nil)
 end
 
 -- The cry a mon makes as it takes the field.  Yellow does not run its
@@ -2088,7 +2088,7 @@ function BattleState:enter()
   self:say(self.introText)
   -- engine/battle/common_text.asm:46
   if self.ghost then
-    self:say(self:romText("_GhostCantBeIDdText", "Darn! The GHOST\ncan't be ID'd!"))
+    self:say(self:romText("_GhostCantBeIDdText", nil))
   end
   -- the unveil rides on that same box, before _InitBattleCommon clears the
   -- intro chrome below (#492)
@@ -2124,7 +2124,7 @@ function BattleState:enter()
       self:slidePic("foe")
     end)
     -- _TrainerSentOutText ends `done`, not `prompt` (data/text/text_2.asm:923)
-    self:sayAuto(self:romText("_TrainerSentOutText", "%s sent\nout %s!",
+    self:sayAuto(self:romText("_TrainerSentOutText", nil,
       foeName, self.enemy.name))
     self:act(function()
       -- EnemySendOutFirstMon (core.asm:1421-1434): after the text the
@@ -2338,7 +2338,7 @@ function BattleState:chooseMenu(choice)
     elseif not self:playerHasPP() then
       -- No usable PP goes straight to Struggle.
       -- engine/battle/core.asm:2751-2754
-      self:sayAuto(self:romText("_NoMovesLeftText", "%s has no\nmoves left!",
+      self:sayAuto(self:romText("_NoMovesLeftText", nil,
         self.player.name), 60)
       self:resolveTurn({ id = "STRUGGLE", pp = 1, struggle = true })
     else
@@ -2364,12 +2364,12 @@ function BattleState:chooseMove(index)
   if not move then return nil, "invalid move slot" end
   self.moveIndex = index
   if self.player.disabledSlot == index then
-    self:say(self:romText("_MoveDisabledText", "The move is\ndisabled!"))
+    self:say(self:romText("_MoveDisabledText", nil))
     self.phase = "messages"
     -- engine/battle/core.asm:2679
     self.afterQueue = "moveSelect"
   elseif move.pp <= 0 then
-    self:say(self:romText("_MoveNoPPText", "No PP left for\nthis move!"))
+    self:say(self:romText("_MoveNoPPText", nil))
     self.phase = "messages"
     self.afterQueue = "moveSelect"
   else
@@ -2548,7 +2548,7 @@ function BattleState:update(dt)
     if self.safari.balls <= 0 then
       -- engine/battle/core.asm:174-179
       self:say(romText(self.data, "_OutOfSafariBallsText",
-        "PA: Ding-dong!\fYou are out of\nSAFARI BALLs!"))
+        nil))
       self.phase = "messages"
       self.result = "run"
       self.afterQueue = "finish"
@@ -2694,7 +2694,7 @@ function BattleState:resolveMimic(user, target, move, moveInst)
   table.insert(self.queue, self.nextInsert, { wait = 50 })
   if target.invulnerable
      or not self:accuracyRoll(move, user, target) then
-    self:sayNext(self:romText("_ButItFailedText", "But, it failed!"))
+    self:sayNext(self:romText("_ButItFailedText", nil))
     return
   end
   local slots = {}
@@ -2704,7 +2704,7 @@ function BattleState:resolveMimic(user, target, move, moveInst)
   if #slots == 0 then
     -- .getRandomMove rerolls empty slots forever; a moveless target
     -- can't happen in practice, so just fail instead of hanging
-    self:sayNext(self:romText("_ButItFailedText", "But, it failed!"))
+    self:sayNext(self:romText("_ButItFailedText", nil))
     return
   end
   if user.isPlayer and self.kind ~= "link" then
@@ -4162,7 +4162,7 @@ function BattleState:executeAction(user, target, action)
     -- engine/battle/core.asm:3089
     if self.ghost and user.isPlayer and action.special ~= "bound"
        and user.mon.status ~= "SLP" and user.mon.status ~= "FRZ" then
-      self:sayNext(self:romText("_ScaredText", "%s is too\nscared to move!", displayName(user)))
+      self:sayNext(self:romText("_ScaredText", nil, displayName(user)))
       return
     end
 
@@ -4220,12 +4220,12 @@ function BattleState:executeAction(user, target, action)
       })
       self.aiUses = self:aiUsesFor()
       markSeen(self.game, self.enemy.mon.species)
-      self:sayNext(self:romText("_AIBattleWithdrawText", "%s with-\ndrew %s!",
+      self:sayNext(self:romText("_AIBattleWithdrawText", nil,
         self.trainer.name, oldName))
       -- EnemySendOut falls into EnemySendOutFirstMon: TrainerSentOutText,
       -- then AnimateSendingOutMon and PlayCry (core.asm:1276-1434)
       self.enemySendingOut = true
-      self:sayNextAuto(self:romText("_TrainerSentOutText", "%s sent\nout %s!",
+      self:sayNextAuto(self:romText("_TrainerSentOutText", nil,
         self.trainer.name, self.enemy.name))
       self:actNext(function()
         self.enemySendingOut = false
@@ -4380,7 +4380,7 @@ function BattleState:statusInterrupt(user, target, selectedId)
                                    { id = "CONFUSED", power = 40, type = "NORMAL", accuracy = 100 },
                                    { rng = self.rng, forceCrit = false, typeless = true,
                                      screens = target })
-    self:sayNext(self:romText("_HurtItselfText", "It hurt itself in\nits confusion!"))
+    self:sayNext(self:romText("_HurtItselfText", nil))
     -- HandleSelfConfusionDamage (core.asm:3706-3714, enemy side :5807-5811)
     self:animNext("POUND", not user.isPlayer)
     self:clearVolatiles(user, true)
@@ -4444,7 +4444,7 @@ local function statusMissText(self, record, user, target)
   if kind == "didntAffect" then
     return self:romText("_DidntAffectText", "It didn't affect\n%s!", displayName(target))
   elseif kind == "butItFailed" then
-    return self:romText("_ButItFailedText", "But, it failed!")
+    return self:romText("_ButItFailedText", nil)
   elseif kind == "evadedAttack" then
     return self:romText("_EvadedAttackText", "%s\nevaded attack!", displayName(target))
   end
@@ -4654,7 +4654,7 @@ function BattleState:performMove(user, target, moveInst, isCalled)
   if move.power == 0 and not (record and record.kind == "full") then
     MoveEffects.warnUnknown(move.effect)
     self:cancelMoveAnim()
-    self:sayNext(self:romText("_ButItFailedText", "But, it failed!"))
+    self:sayNext(self:romText("_ButItFailedText", nil))
     return
   end
 
@@ -4829,8 +4829,8 @@ function BattleState:onFaint(battler)
   -- passes the raw name -- displayName's separate Strings("Enemy %s", ...)
   -- would double it up
   self:sayNext(battler.isPlayer
-    and self:romText("_PlayerMonFaintedText", "%s\nfainted!", battler.name)
-    or self:romText("_EnemyMonFaintedText", "Enemy %s\nfainted!", battler.name))
+    and self:romText("_PlayerMonFaintedText", nil, battler.name)
+    or self:romText("_EnemyMonFaintedText", nil, battler.name))
   if battler.isPlayer then
     self:act(function() self:playerMonFainted() end)
   else
@@ -5047,9 +5047,9 @@ function BattleState:enemyMonFainted()
                 local refusal
                 if mon == self.player.mon then
                   refusal = self:romText("_AlreadyOutText",
-                    "%s is\nalready out!", self.player.name)
+                    nil, self.player.name)
                 elseif mon.hp <= 0 then
-                  refusal = self:romText("_NoWillText", "There's no will\nto fight!")
+                  refusal = self:romText("_NoWillText", nil)
                 end
                 if refusal then
                   if menu then menu:refuse(refusal) else reopenShift(refusal) end
@@ -5087,7 +5087,7 @@ function BattleState:enemyMonFainted()
         -- (AnimateSendingOutMon) with the cry; no POOF -- that animation
         -- belongs to the player-side SendOutMon (core.asm:1757-1762)
         self.enemySendingOut = true
-        self:sayNextAuto(self:romText("_TrainerSentOutText", "%s sent\nout %s!",
+        self:sayNextAuto(self:romText("_TrainerSentOutText", nil,
           self.trainer.name, self.enemy.name))
         self:actNext(function()
           self.enemySendingOut = false
@@ -5217,7 +5217,7 @@ function BattleState:learnMove(mon, moveId)
       .onMoveLearned(self.game.save, mon, moveId)
     Runtime.emit("pokemon.move_learned", { mon = mon, moveId = moveId })
     -- engine/pokemon/learn_move.asm:93
-    self:sayNextWaitSfx(self:romText("_LearnedMove1Text", "%s learned\n%s!", mon.nickname or self.data.pokemon[mon.species].name,
+    self:sayNextWaitSfx(self:romText("_LearnedMove1Text", nil, mon.nickname or self.data.pokemon[mon.species].name,
                                             mdef.name), function()
       return require("src.core.Sound").play(self.data, "Level_Up")
     end)
@@ -5230,8 +5230,8 @@ function BattleState:learnMove(mon, moveId)
     return self:buildScreen("MoveLearnMenu", mon, moveId, function(learned)
       local name = mon.nickname or self.data.pokemon[mon.species].name
       self:holdPage(learned
-        and self:romText("_LearnedMove1Text", "%s learned\n%s!", name, mdef.name)
-        or self:romText("_DidNotLearnText", "%s\ndid not learn\v%s!", name, mdef.name))
+        and self:romText("_LearnedMove1Text", nil, name, mdef.name)
+        or self:romText("_DidNotLearnText", nil, name, mdef.name))
     end, "Level_Up")
   end)
 end
@@ -5324,12 +5324,12 @@ function BattleState:playerMonFainted()
       local pSpd = (game.save.party[1].stats or { speed = 0 }).speed or 0
       if self:runRoll(pSpd, TurnOrder.effectiveSpeed(self.enemy)) then
         require("src.core.Sound").play(self.data, "Run")
-        self:say(self:romText("_GotAwayText", "Got away safely!"))
+        self:say(self:romText("_GotAwayText", nil))
         self.result = "run"
         self.playerRan = true
         self.afterQueue = "finish"
       else
-        self:say(self:romText("_CantEscapeText", "Can't escape!"))
+        self:say(self:romText("_CantEscapeText", nil))
       end
     end, { box = require("src.ui.Theme").useNextMonBox })
 end
@@ -5352,9 +5352,9 @@ function BattleState:openReplacementMenu()
         -- core.asm:1473-1488
         if mon.hp <= 0 then
           if menu then
-            menu:refuse(self:romText("_NoWillText", "There's no will\nto fight!"))
+            menu:refuse(self:romText("_NoWillText", nil))
           else
-            self:say(self:romText("_NoWillText", "There's no will\nto fight!"))
+            self:say(self:romText("_NoWillText", nil))
           end
           return -- the menu-phase guard reopens the menu
         end
@@ -5396,7 +5396,7 @@ function BattleState:safariAction(choice)
 
   if choice == "run" then
     require("src.core.Sound").play(self.data, "Run")
-    self:say(self:romText("_GotAwayText", "Got away safely!"))
+    self:say(self:romText("_GotAwayText", nil))
     self.result = "run"
     self.playerRan = true
     self.afterQueue = "finish"
@@ -5458,13 +5458,13 @@ end
 function BattleState:safariEnemyTurn()
   if self.baitFactor > 0 then
     self.baitFactor = self.baitFactor - 1
-    self:sayNext(self:romText("_SafariZoneEatingText", "Wild %s\nis eating!", self.enemy.name))
+    self:sayNext(self:romText("_SafariZoneEatingText", nil, self.enemy.name))
   elseif self.escapeFactor > 0 then
     self.escapeFactor = self.escapeFactor - 1
     if self.escapeFactor == 0 then
       self.safariCatchRate = self.enemy.def.catchRate
     end
-    self:sayNext(self:romText("_SafariZoneAngryText", "Wild %s\nis angry!", self.enemy.name))
+    self:sayNext(self:romText("_SafariZoneAngryText", nil, self.enemy.name))
   end
   self:act(function()
     local speed = self.enemy.curStats.speed % 256
@@ -5480,7 +5480,7 @@ function BattleState:safariEnemyTurn()
       fled = self.rng(0, 255) < b
     end
     if fled then
-      self:sayNext(self:romText("_WildRanText", "Wild %s\nran!", self.enemy.name))
+      self:sayNext(self:romText("_WildRanText", nil, self.enemy.name))
       self:actNext(function()
         require("src.core.Sound").play(self.data, "Run")
         startPicKind(self:picFxFor(self.enemy), "slideOff")
@@ -5547,12 +5547,12 @@ function BattleState:tryRun()
                                TurnOrder.effectiveSpeed(self.enemy))
   if escaped then
     require("src.core.Sound").play(self.data, "Run")
-    self:say(self:romText("_GotAwayText", "Got away safely!"))
+    self:say(self:romText("_GotAwayText", nil))
     self.result = "run"
     self.playerRan = true
     self.afterQueue = "finish"
   else
-    self:say(self:romText("_CantEscapeText", "Can't escape!"))
+    self:say(self:romText("_CantEscapeText", nil))
     self:act(function()
       self:executeAction(self.enemy, self.player, self:enemyAction())
     end)
@@ -5606,7 +5606,7 @@ end
 
 -- data/text/text_6.asm:29-35
 function BattleState:caughtText()
-  return self:romText("_ItemUseBallText05", "All right!\n%s was\vcaught!",
+  return self:romText("_ItemUseBallText05", nil,
     self.enemy.name)
 end
 
@@ -5618,9 +5618,9 @@ function BattleState:ballMissMessage(shakes)
   elseif shakes == 1 then
     return t._ItemUseBallText02 or Strings("Darn! The POKéMON\nbroke free!")
   elseif shakes == 2 then
-    return (t._ItemUseBallText03 or self:romText("_ItemUseBallText03", "Aww! It appeared\nto be caught!")):gsub("%s+$", "")
+    return (t._ItemUseBallText03 or self:romText("_ItemUseBallText03", nil)):gsub("%s+$", "")
   end
-  return t._ItemUseBallText04 or self:romText("_ItemUseBallText04", "Shoot! It was so\nclose too!")
+  return t._ItemUseBallText04 or self:romText("_ItemUseBallText04", nil)
 end
 
 -- ------- battle rules a mode may own
@@ -5682,7 +5682,7 @@ function BattleState:askNicknameUI(mon, displayName)
   self.lockedBall = nil
   self.blankForAskName = true
   local TextBox = require("src.render.TextBox")
-  local text = self:romText("_DoYouWantToNicknameText", "Do you want to\ngive a nickname\nto %s?", displayName)
+  local text = self:romText("_DoYouWantToNicknameText", nil, displayName)
   local label = game.data.text and game.data.text._DoYouWantToNicknameText
   if label then
     -- extractor CONT is \t; TextBox scrolls on \n/\v
@@ -5747,7 +5747,7 @@ function BattleState:storeCaughtMon()
     -- the box rather than firing when the dex bit is set
     self:sayNextWaitSfx(
       self:romText("_ItemUseBallText06",
-        "New POKéDEX data\nwill be added for\n%s!", self.enemy.name),
+        nil, self.enemy.name),
       function() return require("src.core.Sound").play(self.data, "Dex_Page_Added") end)
     self:uiNext(function()
       return self:buildScreen("DexEntryMenu", species)
@@ -5861,9 +5861,9 @@ function BattleState:throwBall(ball)
       end)
       self:animNext("BLOCKBALL_ANIM", true)
       self:sayNext(t._ThrowBallAtTrainerMonText1
-                   or self:romText("_ThrowBallAtTrainerMonText1", "The trainer\nblocked the BALL!"))
+                   or self:romText("_ThrowBallAtTrainerMonText1", nil))
       self:sayNext(t._ThrowBallAtTrainerMonText2
-                   or self:romText("_ThrowBallAtTrainerMonText2", "Don't be a thief!"))
+                   or self:romText("_ThrowBallAtTrainerMonText2", nil))
       self:act(function()
         self:executeAction(self.enemy, self.player, self:enemyAction())
       end)
@@ -5891,7 +5891,7 @@ function BattleState:throwBall(ball)
       -- split it the same way TextBox.lua does and queue one sayNext per
       -- page, so the two ROM sentences still render as two pages.
       local dodgeText = self:romText("_ItemUseBallText00",
-        "It dodged the\nthrown BALL!\fThis POKéMON\ncan't be caught!")
+        nil)
       for page in (dodgeText .. "\f"):gmatch("(.-)\f") do
         self:sayNext(page)
       end
@@ -5946,9 +5946,9 @@ function BattleState:openParty()
         local refusal
         if mon == self.player.mon then
           refusal = self:romText("_AlreadyOutText",
-            "%s is\nalready out!", self.player.name)
+            nil, self.player.name)
         elseif mon.hp <= 0 then
-          refusal = self:romText("_NoWillText", "There's no will\nto fight!")
+          refusal = self:romText("_NoWillText", nil)
         end
         if refusal then
           if menu then

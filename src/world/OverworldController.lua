@@ -1230,7 +1230,7 @@ function OverworldState:useSoftboiledFieldMove(user, target)
       or target == user or target.hp <= 0
       or target.hp >= target.stats.hp or user.hp <= heal then
     Game.stack:push(TextBox.new(Game,
-      romText(Game.data, "_ItemUseNoEffectText", "It won't have\nany effect.")))
+      romText(Game.data, "_ItemUseNoEffectText", nil)))
     return false
   end
   local before = target.hp
@@ -1241,7 +1241,7 @@ function OverworldState:useSoftboiledFieldMove(user, target)
   -- _PotionText's second slot is the recovered amount, same as
   -- ItemEffects.lua's potion message -- the engine fallback never shows it
   Game.stack:push(TextBox.new(Game,
-    romText(Game.data, "_PotionText", "%s's HP\nwas restored!",
+    romText(Game.data, "_PotionText", nil,
       target.nickname or def.name, target.hp - before)))
   return true
 end
@@ -2577,15 +2577,15 @@ function OverworldState:fishVerdict(enc, nothingHere)
   if not enc then
     -- engine/overworld/player_animations.asm:463
     local text = nothingHere
-      and romText(Game.data, "_NothingHereText", "Looks like there's\nnothing here.")
-      or romText(Game.data, "_NoNibbleText", "Not even a nibble!")
+      and romText(Game.data, "_NothingHereText", nil)
+      or romText(Game.data, "_NoNibbleText", nil)
     Game.stack:push(TextBox.new(Game, text, function()
       self.fishing = nil
       self.fishPose = 10
     end))
     return
   end
-  Game.stack:push(TextBox.new(Game, romText(Game.data, "_ItsABiteText", "Oh!\nIt's a bite!"), function()
+  Game.stack:push(TextBox.new(Game, romText(Game.data, "_ItsABiteText", nil), function()
     self.fishing = nil
     self.player.fishing = nil
     local BattleState = require("src.battle.BattleState")
@@ -2801,7 +2801,7 @@ function OverworldState:tryBookshelf(fx, fy)
     -- engine/events/hidden_events/town_map.asm:1
     Game.stack:push(TextBox.new(Game,
       t[entry.text] or t._TownMapText
-      or romText(Game.data, "_TownMapText", "A TOWN MAP."),
+      or romText(Game.data, "_TownMapText", nil),
       function() pcall(Screens.push, Game, entry.screen) end))
     return true
   end
@@ -2812,7 +2812,7 @@ function OverworldState:tryBookshelf(fx, fy)
     if self.map.def.tileset == "MANSION"
        and self.map:tileAt(fx * 2, fy * 2) == 0x38 then
       Game.stack:push(TextBox.new(Game, t._DiglettSculptureText
-        or romText(Game.data, "_DiglettSculptureText", "It's a sculpture\nof DIGLETT.")))
+        or romText(Game.data, "_DiglettSculptureText", nil)))
       return true
     end
     Game.stack:push(TextBox.new(Game, t._PokemonBooksText
@@ -2828,7 +2828,7 @@ function OverworldState:tryBookshelf(fx, fy)
     local line = (self.player.cellX % 2 == 1) and t._IndigoPlateauStatuesText2
                  or t._IndigoPlateauStatuesText3
     Game.stack:push(TextBox.new(Game,
-      (t._IndigoPlateauStatuesText1 or romText(Game.data, "_IndigoPlateauStatuesText1", "INDIGO PLATEAU")) .. "\f"
+      (t._IndigoPlateauStatuesText1 or romText(Game.data, "_IndigoPlateauStatuesText1", nil)) .. "\f"
       .. (line or Strings("POKéMON LEAGUE HQ"))))
   end
   return true
@@ -2902,7 +2902,7 @@ function OverworldState:tryHiddenObject(fx, fy)
           romText(Game.data, "_FoundHiddenItemText", "%s found\n%s!",
             save.player.name, name) .. "\f"
           .. romText(Game.data, "_HiddenItemBagFullText",
-                     "But, {PLAYER} has\nno more room for\vother items!")))
+                     nil)))
         return true
       end
       save.hiddenTaken[key] = true
@@ -2926,23 +2926,23 @@ function OverworldState:tryHiddenObject(fx, fy)
     if h.x == fx and h.y == fy then
       if h.state == "out_of_order" then
         Game.stack:push(TextBox.new(Game, txt._GameCornerOutOfOrderText
-          or romText(Game.data, "_GameCornerOutOfOrderText", "OUT OF ORDER\nThis is broken.")))
+          or romText(Game.data, "_GameCornerOutOfOrderText", nil)))
       elseif h.state == "out_to_lunch" then
         Game.stack:push(TextBox.new(Game, txt._GameCornerOutToLunchText
-          or romText(Game.data, "_GameCornerOutToLunchText", "OUT TO LUNCH\nThis is reserved.")))
+          or romText(Game.data, "_GameCornerOutToLunchText", nil)))
       elseif h.state == "keys" then
         Game.stack:push(TextBox.new(Game, txt._GameCornerSomeonesKeysText
-          or romText(Game.data, "_GameCornerSomeonesKeysText", "Someone's keys!\nThey'll be back.")))
+          or romText(Game.data, "_GameCornerSomeonesKeysText", nil)))
       elseif self.player.facing ~= "left" and self.player.facing ~= "right" then
         -- engine/slots/game_corner_slots2.asm:2-4
         return true
       elseif not save.inventory.COIN_CASE then
         Game.stack:push(TextBox.new(Game, txt._GameCornerCoinCaseText
-          or romText(Game.data, "_GameCornerCoinCaseText", "A COIN CASE is\nrequired!")))
+          or romText(Game.data, "_GameCornerCoinCaseText", nil)))
       elseif (save.coins or 0) == 0 then
         -- AbleToPlaySlotsCheck: a COIN CASE with no coins can't play
         Game.stack:push(TextBox.new(Game, txt._GameCornerNoCoinsText
-          or romText(Game.data, "_GameCornerNoCoinsText", "You don't have\nany coins!")))
+          or romText(Game.data, "_GameCornerNoCoinsText", nil)))
       else
         -- one machine per visit is secretly lucky
         -- (wLuckySlotHiddenEventIndex, engine/slots/game_corner_slots.asm)
@@ -2950,7 +2950,7 @@ function OverworldState:tryHiddenObject(fx, fy)
         -- PromptUserToPlaySlots: engine/slots/slot_machine.asm:9-23
         Game.stack:push(TextBox.new(Game, txt._PlaySlotMachineText
           or romText(Game.data, "_PlaySlotMachineText",
-                     "A slot machine!\nWant to play?"), nil, {
+                     nil), nil, {
           choice = function(yes)
             if not yes then return end
             self.emote = {
@@ -3001,7 +3001,7 @@ function OverworldState:tryHiddenObject(fx, fy)
         -- engine/menus/players_pc.asm:16
         Game.stack:push(TextBox.new(Game,
           (Game.data.text or {})._TurnedOnPC2Text
-          or romText(Game.data, "_TurnedOnPC2Text", "{PLAYER} turned on\nthe PC."),
+          or romText(Game.data, "_TurnedOnPC2Text", nil),
           function()
             -- direct access: ExitPlayerPC rings SFX_TURN_OFF_PC (players_pc.asm, #960)
             Screens.push(Game, "PlayerPC", { direct = true })
@@ -3057,7 +3057,7 @@ function OverworldState:tryHiddenObject(fx, fy)
   for _, h in ipairs(extras.printTrash and extras.printTrash[self.map.id] or {}) do
     if h.x == fx and h.y == fy then
       Game.stack:push(TextBox.new(Game, txt._VermilionGymTrashText
-        or romText(Game.data, "_VermilionGymTrashText", "Nope, there's\nonly trash here.")))
+        or romText(Game.data, "_VermilionGymTrashText", nil)))
       return true
     end
   end
@@ -3099,7 +3099,7 @@ function OverworldState:tryCardKeyDoor(fx, fy)
   local t = Game.data.text
   if not Game.save.inventory.CARD_KEY then
     Game.stack:push(TextBox.new(Game,
-      t._CardKeyFailText or romText(Game.data, "_CardKeyFailText", "Darn! It needs a\nCARD KEY!")))
+      t._CardKeyFailText or romText(Game.data, "_CardKeyFailText", nil)))
     return true
   end
   local bx, by = math.floor(fx / 2), math.floor(fy / 2)
@@ -3120,7 +3120,7 @@ function OverworldState:tryCardKeyDoor(fx, fy)
   Game.stack:push(TextBox.new(Game,
     TextBox.strip(t._CardKeySuccessText1 or Strings("Bingo!"))
     .. TextBox.PAUSE
-    .. (t._CardKeySuccessText2 or romText(Game.data, "_CardKeySuccessText2", "\nThe CARD KEY\nopened the door!")),
+    .. (t._CardKeySuccessText2 or romText(Game.data, "_CardKeySuccessText2", nil)),
     openDoor, { pauseSounds = { "Get_Item1" }, pauseSoundWait = true }))
   return true
 end
@@ -3138,7 +3138,7 @@ function OverworldState:trashCanSwitch(canIndex)
   local t = Game.data.text
   local save = Game.save
   local tc = Game.data.field.hiddenExtras.trashCans
-  local trashText = t._VermilionGymTrashText or romText(Game.data, "_VermilionGymTrashText", "Nope, there's\nonly trash here.")
+  local trashText = t._VermilionGymTrashText or romText(Game.data, "_VermilionGymTrashText", nil)
   -- "Don't do the trash can puzzle if it's already been done."
   if save.flags.EVENT_2ND_LOCK_OPENED then
     Game.stack:push(TextBox.new(Game, trashText))
@@ -3254,7 +3254,7 @@ function OverworldState:billsHousePC()
   if flags.EVENT_USED_CELL_SEPARATOR_ON_BILL
      or not flags.EVENT_BILL_SAID_USE_CELL_SEPARATOR then
     Game.stack:push(TextBox.new(Game, t._BillsHouseMonitorText
-      or romText(Game.data, "_BillsHouseMonitorText", "TELEPORTER is\ndisplayed on the\nPC monitor.")))
+      or romText(Game.data, "_BillsHouseMonitorText", nil)))
     return
   end
   Game.stack:push(TextBox.new(Game, t._BillsHouseInitiatedText
@@ -3651,7 +3651,7 @@ function OverworldState:talkTo(npc)
       -- Toss-screen _CantCarryMoreText; Yellow announces the find first,
       -- then the refusal (#872)
       local noRoom = romText(Game.data, "_NoMoreRoomForItemText",
-        "No more room for\nitems!")
+        nil)
       if GameVersion.isYellow() then
         local name = Game.data.items[d.item] and Game.data.items[d.item].name or d.item
         noRoom = romText(Game.data, "_FoundItemText", "%s found\n%s!",
@@ -3791,9 +3791,9 @@ function OverworldState:openPC(onDone)
       -- engine/menus/pc.asm:73 BillsPC prints the access text before the farcall
       local accessed = metBill
         and romText(Game.data, "_AccessedBillsPCText",
-          "Accessed BILL's\nPC.\fAccessed POKéMON\nStorage System.")
+          nil)
         or romText(Game.data, "_AccessedSomeonesPCText",
-          "Accessed someone's\nPC.\fAccessed POKéMON\nStorage System.")
+          nil)
       Game.stack:push(TextBox.new(Game, accessed, function()
         openSub("BoxMenu")
       end))
@@ -3813,7 +3813,7 @@ function OverworldState:openPC(onDone)
       require("src.core.Sound").play(Game.data, "Enter_PC")
       Game.stack:push(TextBox.new(Game,
         romText(Game.data, "_AccessedMyPCText",
-          "Accessed my PC.\fAccessed Item\nStorage System."),
+          nil),
         function() openSub("PlayerPC") end))
       done()
     end,
@@ -3845,7 +3845,7 @@ function OverworldState:openPC(onDone)
           require("src.core.Sound").play(Game.data, "Enter_PC")
           Game.stack:push(TextBox.new(Game,
             romText(Game.data, "_AccessedHoFPCText",
-              "Accessed POKéMON\nLEAGUE's site.\fAccessed the HALL\nOF FAME List."),
+              nil),
             function() openSub("LeaguePC") end))
           done()
         end,
@@ -3895,7 +3895,7 @@ function OverworldState:openPC(onDone)
   -- engine/menus/pc.asm:5
   Game.stack:push(TextBox.new(Game,
     (Game.data.text or {})._TurnedOnPC1Text
-    or romText(Game.data, "_TurnedOnPC1Text", "{PLAYER} turned on\nthe PC."),
+    or romText(Game.data, "_TurnedOnPC1Text", nil),
     function() Game.stack:push(menu) end))
 end
 
@@ -4031,7 +4031,7 @@ function OverworldState:nurseHeal(onDone, npc)
       t._LooksContentText or Strings("PIKACHU looks\ncontent."), onDone))
     return
   end
-  local bye = t._PokemonCenterFarewellText or romText(Game.data, "_PokemonCenterFarewellText", "We hope to see\nyou again!")
+  local bye = t._PokemonCenterFarewellText or romText(Game.data, "_PokemonCenterFarewellText", nil)
   local hello = t._PokemonCenterWelcomeText
                 or Strings("Welcome to our\nPOKéMON CENTER!")
   if not Game.save.usedPokecenter then
@@ -4171,23 +4171,23 @@ end
 -- for the original serial handshake; declining prints "Please come again!"
 function OverworldState:cableClubReceptionist(onDone)
   local t = Game.data.text
-  local welcome = t._CableClubNPCWelcomeText or romText(Game.data, "_CableClubNPCWelcomeText", "Welcome to the\nCable Club!")
+  local welcome = t._CableClubNPCWelcomeText or romText(Game.data, "_CableClubNPCWelcomeText", nil)
   -- engine/link/cable_club_npc.asm:4
   if require("src.world.PikachuFollower").isFollowingDisabled(self)
       or not Game.save.flags.EVENT_GOT_POKEDEX then
     -- CableClubNPC .didNotConnect path before the pokedex
     Game.stack:push(TextBox.new(Game, welcome .. "\f"
       .. (t._CableClubNPCMakingPreparationsText
-          or romText(Game.data, "_CableClubNPCMakingPreparationsText", "We're making\npreparations.\vPlease wait.")), onDone))
+          or romText(Game.data, "_CableClubNPCMakingPreparationsText", nil)), onDone))
     return
   end
   local apply = t._CableClubNPCPleaseApplyHereHaveToSaveText
-    or romText(Game.data, "_CableClubNPCPleaseApplyHereHaveToSaveText", "Please apply here.\fBefore opening\nthe link, we have\vto save the game.")
+    or romText(Game.data, "_CableClubNPCPleaseApplyHereHaveToSaveText", nil)
   Game.stack:push(TextBox.new(Game, welcome .. "\f" .. apply, nil,
     { choice = function(yes)
       if not yes then
         Game.stack:push(TextBox.new(Game,
-          t._CableClubNPCPleaseComeAgainText or romText(Game.data, "_CableClubNPCPleaseComeAgainText", "Please come\nagain!"), onDone))
+          t._CableClubNPCPleaseComeAgainText or romText(Game.data, "_CableClubNPCPleaseComeAgainText", nil), onDone))
         return
       end
       Game:writeSave()
@@ -4813,7 +4813,7 @@ function OverworldState:applyFieldPoison()
   local queue = {}
   for _, mon in ipairs(fainted) do
     local name = mon.nickname or Game.data.pokemon[mon.species].name
-    table.insert(queue, romText(Game.data, "_PokemonFaintedText", "%s\nfainted!", name))
+    table.insert(queue, romText(Game.data, "_PokemonFaintedText", nil, name))
   end
   local alive = false
   for _, mon in ipairs(save.party) do
@@ -5009,7 +5009,7 @@ function OverworldState:onStepComplete()
     if Game.save.repelSteps == 0 then
       -- no encounter on the exact wear-off step (wild_encounters.asm
       -- .lastRepelStep returns CantEncounter)
-      Game.stack:push(TextBox.new(Game, romText(Game.data, "_RepelWoreOffText", "REPEL's effect\nwore off.")))
+      Game.stack:push(TextBox.new(Game, romText(Game.data, "_RepelWoreOffText", nil)))
       return
     end
   end
@@ -5412,7 +5412,7 @@ function OverworldState:safariStep()
     st.steps = st.steps - 1
     return false
   end
-  self:safariGameOver(romText(Game.data, "_TimesUpText", "PA: Ding-dong!\nTime's up!"))
+  self:safariGameOver(romText(Game.data, "_TimesUpText", nil))
   return true
 end
 
@@ -5422,7 +5422,7 @@ function OverworldState:safariGameOver(text)
   -- SetEvent EVENT_SAFARI_GAME_OVER -- engine/events/hidden_events/safari_game.asm:54
   Game.save.safariGameOver = true
   local t = Game.data.text
-  local over = t._GameOverText or romText(Game.data, "_GameOverText", "PA: Your SAFARI\nGAME is over!")
+  local over = t._GameOverText or romText(Game.data, "_GameOverText", nil)
   Game.stack:push(TextBox.new(Game,
     text and (text .. "\f" .. over) or over,
     function()

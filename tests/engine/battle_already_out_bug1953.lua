@@ -128,7 +128,7 @@ do
   local opts = pickerOpts(battle, battle.openParty)
   opts.onSwitch(battle.player.mon)
   check(battle.queue[1] and battle.queue[1].text
-        and battle.queue[1].text:find("already out", 1, true) ~= nil,
+        and battle.queue[1].text:find("_AlreadyOutText", 1, true) ~= nil,
     "a nil menu falls back to the battle message")
   check(battle.queue[2] and battle.queue[2].fn ~= nil, "and the reprompt")
 end

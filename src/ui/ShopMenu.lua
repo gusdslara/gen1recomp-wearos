@@ -117,7 +117,7 @@ local function buy(game, stock, menu)
           -- engine/events/pokemart.asm:159-169
           game.stack:push(TextBox.new(game,
             romText(game.data, "_PokemartTellBuyPriceText",
-              "%s?\nThat will be\n¥%d. OK?", def.name, cost),
+              nil, def.name, cost),
             nil,
             { choice = function(yes)
                 if not yes then
@@ -250,7 +250,7 @@ local function sell(game, menu)
           -- engine/events/pokemart.asm:84-91
           game.stack:push(TextBox.new(game,
             romText(game.data, "_PokemartTellSellPriceText",
-              "I can pay you\n¥%d for that.", unit * qty),
+              nil, unit * qty),
             nil,
             { choice = function(yes)
                 dropQty()

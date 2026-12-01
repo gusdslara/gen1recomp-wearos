@@ -127,17 +127,19 @@ check(sat.arrow > sat.rows[#sat.rows],
 -- ---------------------------------------------------------------- #572
 -- players_pc.asm: TextBoxBorder (0,0) b=8 c=14 -> a 16x10 box whose four
 -- choices start at hlcoord 2,2.
+-- a two-line stand-in for the ROM's WhatDoYouWantText, shaped like it
+Data.text._WhatDoYouWantText = "PROMPT LINE 1\nPROMPT LINE 2"
 local pc = Screens.push(newGame(), "PlayerPC")
 eq(pc.th, 10, "player's PC box is 10 tiles tall")
 local pcLayout = boxRules(pc, "player's PC",
-  "What do you want\nto do?")
+  "PROMPT LINE 1\nPROMPT LINE 2")
 same(pcLayout.rows, { 2, 4, 6, 8 },
      "player's PC rows match hlcoord 2,2")
 same(pcLayout.titleRows, {}, "player's PC prompt is not a border title")
 eq(pc.title, nil, "player's PC has no title")
-eq(pcLayout.promptY["What do you want"], 112,
+eq(pcLayout.promptY["PROMPT LINE 1"], 112,
    "players_pc.asm:50 prompt line 1 is in the bottom text box")
-eq(pcLayout.promptY["to do?"], 128,
+eq(pcLayout.promptY["PROMPT LINE 2"], 128,
    "players_pc.asm:50 prompt line 2 is in the bottom text box")
 
 -- The Pokédex side menu (pokedex.asm PokedexMenuItemsText): DATA / CRY /

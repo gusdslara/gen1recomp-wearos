@@ -44,7 +44,7 @@ do
   local first = table.remove(battle.queue, 1)
   battle.nextInsert = 0
   first.fn()
-  local withdraw = rowWith(battle, "Come back!")
+  local withdraw = rowWith(battle, "_ComeBackText")
   T.check(withdraw ~= nil, "the withdraw line is queued")
   T.eq(withdraw.auto, true, "RetreatMon's page ends `done` (#1534)")
   local swap = table.remove(battle.queue, 2)
@@ -73,8 +73,8 @@ do
   battle.queue, battle.nextInsert = {}, 0
   battle:executeAction(battle.enemy, battle.player,
                        { special = "aiSwitch", index = 2 })
-  local withdrew = rowWith(battle, "with-")
-  local sent = rowWith(battle, "sent")
+  local withdrew = rowWith(battle, "_AIBattleWithdrawText")
+  local sent = rowWith(battle, "_TrainerSentOutText")
   T.check(withdrew ~= nil, "the AI withdraw line is queued")
   T.eq(withdrew.auto, nil, "_AIBattleWithdrawText ends `prompt` and still waits")
   T.check(sent ~= nil, "the sent-out line is queued")

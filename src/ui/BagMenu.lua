@@ -596,9 +596,9 @@ local function pickTargetAndUse(game, battle, id, list)
       -- engine/items/item_effects.asm:1973
       local prompt = (id == "PP_UP")
         and romText(game.data, "_RaisePPWhichTechniqueText",
-                    "Raise PP of which\ntechnique?")
+                    nil)
         or romText(game.data, "_RestorePPWhichTechniqueText",
-                   "Restore PP of\nwhich technique?")
+                   nil)
       require("src.ui.Screens").push(game, "MoveSelectMenu", mon, prompt,
         function(moveIndex)
           useOn(game, battle, id, mon, list, moveIndex, picker)
@@ -635,12 +635,12 @@ local function useItem(game, battle, id, list)
       local moveDef = game.data.moves[def.machine.move]
       local moveName = moveDef and moveDef.name or def.machine.move
       local booted = def.machine.kind == "HM"
-        and romText(game.data, "_BootedUpHMText", "Booted up an HM!")
-        or romText(game.data, "_BootedUpTMText", "Booted up a TM!")
+        and romText(game.data, "_BootedUpHMText", nil)
+        or romText(game.data, "_BootedUpTMText", nil)
       -- engine/items/item_effects.asm:2177 (#1686)
       showMessages(game, { booted,
         romText(game.data, "_TeachMachineMoveText",
-          "It contained\n%s!\fTeach %s\nto a POKéMON?", moveName, moveName) },
+          nil, moveName, moveName) },
         nil, { choice = function(yes)
           if yes then pickTargetAndUse(game, battle, id, list) end
         end })
