@@ -70,6 +70,12 @@ def packBundledMods = !project.hasProperty('wearNoMods')
 // ROM, which the player sends to the watch like the game ROM (it lands in the
 // save folder's idioma/).
 def translationToolDir = file('translation-tool')
+// ROM images and battery saves never go into game.love, whatever lies around
+// in the tree (a ROM dropped next to main.lua, a save copied for a test).
+// Gradle patterns are case-sensitive, hence both spellings.
+def romAndSaveExcludes = ['gb', 'gbc', 'gba', 'sgb', 'sav', 'srm'].collectMany { ext ->
+    ["**/*.${ext}".toString(), "**/*.${ext.toUpperCase()}".toString()]
+}
 def configureGameLove = { Zip z ->
     z.archiveFileName.set('game.love')
     z.preserveFileTimestamps = false
@@ -80,8 +86,8 @@ def configureGameLove = { Zip z ->
         include 'tools/save-editor/**', 'tools/rom_manifest*.json'
         exclude '**/.DS_Store', '**/*.psd', '**/.git/**'
         exclude 'data/generated/**', 'assets/generated/**'
-        // never a ROM, whatever lies around in the tree
-        exclude '**/*.gba', '**/*.GBA'
+        // never a ROM or a save, whatever lies around in the tree
+        exclude romAndSaveExcludes
     }
     // marker read by src/core/Watch.lua
     z.from(extraDir) {
@@ -89,7 +95,9 @@ def configureGameLove = { Zip z ->
     }
     if (packBundledMods) {
         z.from(bundledModsDir) {
-            exclude '**/.DS_Store', '**/.git/**', 'README.md', '**/*.gba', '**/*.GBA'
+            exclude '**/.DS_Store', '**/.git/**', 'README.md'
+            exclude romAndSaveExcludes
+            exclude '**/data/generated/**', '**/assets/generated/**'
             into 'mods'
         }
     }
@@ -110,7 +118,35 @@ def packGameLove = tasks.register('packGameLove', Zip) {
     destinationDirectory.set(gameLoveDir)
 }
 android.sourceSets.main.assets.srcDirs = [gameLoveDir.get().asFile]
-tasks.named('preBuild') { dependsOn packGameLove }
+
+// Belt and braces for the excludes above: open the packed game.love and fail
+// the build if any entry is a ROM/save or a generated-cache path (the same
+// rule scripts/ci/check_no_game_data.sh applies to release artifacts).
+def verifyGameLove = tasks.register('verifyGameLove') {
+    dependsOn packGameLove
+    def loveFile = packGameLove.flatMap { it.archiveFile }
+    inputs.file(loveFile)
+    doLast {
+        def forbidden = []
+        def zip = new java.util.zip.ZipFile(loveFile.get().asFile)
+        try {
+            zip.entries().each { entry ->
+                def name = entry.name
+                if (name ==~ /(?i).*\.(gb|gbc|gba|sgb|sav|srm)$/ ||
+                        name ==~ /(?i)(.*\/)?(data|assets)\/generated(\/.*)?/) {
+                    forbidden << name
+                }
+            }
+        } finally {
+            zip.close()
+        }
+        if (!forbidden.isEmpty()) {
+            throw new GradleException(
+                "game.love carries ROM, save or ROM-derived data: ${forbidden.take(20)}")
+        }
+    }
+}
+tasks.named('preBuild') { dependsOn packGameLove, verifyGameLove }
 
 dependencies {
     // Atualização automática e avisos (apps.gustavolara.pro)

@@ -148,6 +148,15 @@ Release builds are signed by [`mobile/android/release-signing.gradle`](mobile/an
 with a key kept outside the repository (`-PwearSigningProperties=/path/release.properties`, or the
 `WEAR_KEYSTORE*` environment variables). Without a key they fall back to the debug key.
 
+APKs signed locally never pass through the release workflow's checks, so open them before they go
+anywhere (the script opens the `game.love` inside the APK and fails on any ROM, save or generated
+cache file; the `:wear` build also runs `verifyGameLove` on its own `game.love`):
+
+```sh
+scripts/ci/check_no_game_data.sh mobile/android/wear/build/outputs/apk/release/*.apk \
+  mobile/android/companion/build/outputs/apk/release/*.apk
+```
+
 Auto-update: the watch and companion APKs carry `mobile/android/gl-updater` (a copy of
 `apps-hub/android/gl-updater`), which installs newer release builds from `apps.gustavolara.pro`. Publish with
 `../apps-hub/publish.py android gen1recomp-wearos-wear <watch.apk> --channel wearos` and

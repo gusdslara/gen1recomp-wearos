@@ -25,8 +25,9 @@ name: Release
 # SHA256SUMS.txt and publish.
 #
 # No build contains ROM data: every payload is packed from the repository
-# with data/generated and assets/generated excluded, and the staging step
-# refuses any .gb/.gbc/.gba/.sav file before uploading.
+# with data/generated and assets/generated excluded, and every artifact is
+# opened recursively by scripts/ci/check_no_game_data.sh (game.love inside
+# APK/IPA, fused exe inside zips, AppImage, Flatpak) before uploading.
 
 on:
   push:
@@ -81,6 +82,8 @@ jobs:
             --output dist/payload/game.love \
             --listing dist/payload/love-listing.txt \
             --version "${{ needs.version.outputs.version }}"
+      - name: Refuse ROM/save/generated data in game.love
+        run: bash scripts/ci/check_no_game_data.sh dist/payload/game.love
       - uses: actions/upload-artifact@v7
         with:
           name: gen1recomp-release-love
@@ -240,6 +243,8 @@ jobs:
             "$GITHUB_WORKSPACE/dist/wear/firered-wearos-${v}-watch.apk"
           cp companion/build/outputs/apk/release/companion-release.apk \
             "$GITHUB_WORKSPACE/dist/wear/firered-wearos-${v}-phone-companion.apk"
+      - name: Refuse ROM/save/generated data in the APKs
+        run: bash scripts/ci/check_no_game_data.sh dist/wear/*.apk
       - uses: actions/upload-artifact@v7
         with:
           name: gen1recomp-wear-release
@@ -642,16 +647,13 @@ jobs:
           chmod +x "$out"/*.AppImage
 
           # Never ship ROM or save data, whatever ended up in a payload.
-          bad=0
-          for f in "$out"/*; do
-            case "$f" in
-              *.zip|*.love|*.ipa|*.apk)
-                if unzip -Z1 "$f" | grep -Eiq '\.(gb|gbc|gba|sav|srm)$|(^|/)(data|assets)/generated/'; then
-                  echo "::error::$f contains ROM-derived or save data"; bad=1
-                fi ;;
-            esac
-          done
-          [ "$bad" = 0 ]
+          # Opens every artifact recursively (game.love inside the APK, the
+          # fused exe inside the Windows zip, AppImage squashfs, Flatpak
+          # bundle, handheld zips) -- see scripts/ci/check_no_game_data.sh.
+          # Everything downloaded is checked, not only what gets published.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq squashfs-tools flatpak ostree >/dev/null
+          bash scripts/ci/check_no_game_data.sh "$a" "$out"/*
 
           (cd "$out" && sha256sum * > SHA256SUMS.txt)
           ls -lh "$out"
