@@ -1617,6 +1617,13 @@ function RomExtractor:extractText()
       texts[label] = self.rom:readString(sym.bank, sym.address, self.manifest.charmap)
     end
   end
+  -- engine/events/hidden_events/school_blackboard.asm:70 HowToLinkText: the
+  -- link-cable help menu, four `next`-separated rows (charmap: next -> \n)
+  -- read by data/scripts/celadon_eevee.lua
+  if self.symbols.HowToLinkText then
+    local s = self:symbol("HowToLinkText")
+    texts.HowToLinkText = self.rom:readString(s.bank, s.address, self.manifest.charmap)
+  end
   -- pokered engine/items/item_effects.asm:828
   if self.symbols["ItemUseMedicine.emptyPartyText"] then
     texts["ItemUseMedicine.emptyPartyText"] = self:decodeTextCommands(

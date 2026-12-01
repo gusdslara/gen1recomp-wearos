@@ -150,7 +150,7 @@ return function(game)
     U.log("menu rows:", table.concat(labels, " / "))
     check("four rows in HowToLinkText order",
           table.concat(labels, "/")
-            == "HOW TO LINK/COLOSSEUM/TRADE CENTER/STOP READING")
+            == (tostring(game.data.text.HowToLinkText):gsub("\n", "/")))
     U.shot(game, SHOT_DIR .. "/bug391_blackboard_menu.png")
     U.log("captured", SHOT_DIR .. "/bug391_blackboard_menu.png")
   end

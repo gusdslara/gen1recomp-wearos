@@ -30,10 +30,17 @@ local TextBox = require("src.render.TextBox")
 -- regardless (tools/extract/text.py), so this is the real ROM label.
 
 -- LinkCableHelp (engine/events/hidden_events/school_blackboard.asm):
--- HowToLinkText's four headings in the 15x10 box at the top left; picking
--- a heading prints its LinkCableInfoText and returns to the menu, B or
--- STOP READING closes.
-local LINK_HEADINGS = { "HOW TO LINK", "COLOSSEUM", "TRADE CENTER" }
+-- HowToLinkText's four rows in the 15x10 box at the top left; picking one of
+-- the first three prints its LinkCableInfoText and returns to the menu, B or
+-- the fourth row closes.  The rows come from the ROM (HowToLinkText, read by
+-- RomExtractor:extractText), one per line.
+local function linkRows(text)
+  local rows = {}
+  for row in ((text.HowToLinkText or "") .. "\n"):gmatch("(.-)\n") do
+    rows[#rows + 1] = row
+  end
+  return rows
+end
 
 local function linkCableHelp(game)
   local text = game.data.text or {}
@@ -42,13 +49,13 @@ local function linkCableHelp(game)
     game.stack:pop()
   end
   items = {}
-  for i, label in ipairs(LINK_HEADINGS) do
-    items[i] = { label = label, keepOpen = true, onSelect = function()
-      game.stack:push(TextBox.new(game,
-        text["_LinkCableInfoText" .. i] or label))
+  local rows = linkRows(text)
+  for i = 1, 3 do
+    items[i] = { label = rows[i] or "", keepOpen = true, onSelect = function()
+      game.stack:push(TextBox.new(game, text["_LinkCableInfoText" .. i]))
     end }
   end
-  items[#items + 1] = { label = "STOP READING", onSelect = closeAll }
+  items[#items + 1] = { label = rows[4] or "", onSelect = closeAll }
   menu = Menu.new(game, items,
     { tx = 0, ty = 0, tw = 15, th = 10, rowStep = 2, itemY = 2,
       onCancel = closeAll })

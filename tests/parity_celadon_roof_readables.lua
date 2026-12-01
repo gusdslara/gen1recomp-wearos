@@ -112,8 +112,8 @@ eq(#menu.items, 4, "four headings, as in HowToLinkText")
 local labels = {}
 for i, item in ipairs(menu.items) do labels[i] = item.label end
 eq(table.concat(labels, "/"),
-   "HOW TO LINK/COLOSSEUM/TRADE CENTER/STOP READING",
-   "the headings read in HowToLinkText order")
+   (tostring(Data.text.HowToLinkText):gsub("\n", "/")),
+   "the headings read in HowToLinkText order (from the ROM)")
 check(menu.tw == 15 and menu.th == 10 and menu.tx == 0 and menu.ty == 0,
       "the box is the asm's 15x10 at the top left")
 

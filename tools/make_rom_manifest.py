@@ -530,6 +530,9 @@ def audio_metadata(pokered, symbols, map_order):
 
 
 DIRECT_SYMBOLS = {
+    # engine/events/hidden_events/school_blackboard.asm:70 (link-cable help
+    # menu rows, read by RomExtractor:extractText)
+    "HowToLinkText",
     "AnimationFlashScreen",
     "AnimationIdSpecialEffects",
     "AttackAnimationPointers",

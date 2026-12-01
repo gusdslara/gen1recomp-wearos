@@ -10,7 +10,9 @@ local CacheContract = {}
 
 -- engine/battle/animations.asm:2418, engine/battle/core.asm:2051
 -- engine/movie/title.asm:97
-CacheContract.FORMAT = "rom-cache-v15-gen1:"
+-- v16: text carries HowToLinkText (engine/events/hidden_events/
+-- school_blackboard.asm:70), the link-cable help rows, so no build ships them
+CacheContract.FORMAT = "rom-cache-v16-gen1:"
 CacheContract.VERSION_FORMAT = {
   -- v11: Gen 2 maps carry their object list's ROM address, which a .sav
   -- export re-anchoring a save onto another map writes back into
@@ -28,7 +30,8 @@ CacheContract.VERSION_FORMAT = {
   -- engine/battle/read_trainer_party.asm:87
   -- engine/events/diploma2.asm:6
   -- engine/events/hidden_events/vermilion_gym_trash2.asm:70
-  yellow = "rom-cache-v12-yellow7:",
+  -- engine/events/hidden_events/school_blackboard.asm:70 (HowToLinkText)
+  yellow = "rom-cache-v12-yellow8:",
   -- v8: M4A tracks retain reachable patterns and explicit entry offsets.
   firered = "rom-cache-v25-firered:",
   leafgreen = "rom-cache-v10-leafgreen:",
