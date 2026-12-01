@@ -113,6 +113,8 @@ android.sourceSets.main.assets.srcDirs = [gameLoveDir.get().asFile]
 tasks.named('preBuild') { dependsOn packGameLove }
 
 dependencies {
+    // Atualização automática e avisos (apps.gustavolara.pro)
+    implementation project(':gl-updater')
     implementation project(':love')
     implementation 'androidx.appcompat:appcompat:1.6.1'
     // QR code of the ROM upload URL (RomInbox.java)

@@ -148,6 +148,11 @@ Release builds are signed by [`mobile/android/release-signing.gradle`](mobile/an
 with a key kept outside the repository (`-PwearSigningProperties=/path/release.properties`, or the
 `WEAR_KEYSTORE*` environment variables). Without a key they fall back to the debug key.
 
+Auto-update: the watch and companion APKs carry `mobile/android/gl-updater` (a copy of
+`apps-hub/android/gl-updater`), which installs newer release builds from `apps.gustavolara.pro`. Publish with
+`../apps-hub/publish.py android gen1recomp-wearos-wear <watch.apk> --channel wearos` and
+`../apps-hub/publish.py android gen1recomp-wearos-companion <companion.apk> --channel android`.
+
 Desktop, iOS and handheld builds use the upstream scripts (`scripts/build.sh`, `scripts/build_ios.sh
 --unsigned`, `build-rg34xxsp.sh`, …). Pushing a `vX.Y.Z` tag runs
 [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds every platform on GitHub
