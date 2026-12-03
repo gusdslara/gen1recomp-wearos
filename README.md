@@ -158,7 +158,8 @@ scripts/ci/check_no_game_data.sh mobile/android/wear/build/outputs/apk/release/*
 ```
 
 Auto-update: the watch and companion APKs carry `mobile/android/gl-updater` (a copy of
-`apps-hub/android/gl-updater`), which installs newer release builds from `apps.gustavolara.pro`. Publish with
+`apps-hub/android/gl-updater`), which, when the app opens and a newer release build is on `apps.gustavolara.pro`, asks before
+downloading it and installs it over the current one (same key, data kept). Desktop builds do not auto-update. Publish with
 `../apps-hub/publish.py android gen1recomp-wearos-wear <watch.apk> --channel wearos` and
 `../apps-hub/publish.py android gen1recomp-wearos-companion <companion.apk> --channel android`.
 
