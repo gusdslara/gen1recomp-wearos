@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saves and options are backed up; what was made from the player's ROM never leaves the device. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="external" path="save/pokemon-love2d/red/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/red/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/blue/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/blue/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/yellow/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/yellow/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/gold/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/gold/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/silver/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/silver/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/crystal/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/crystal/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/firered/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/firered/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/leafgreen/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/leafgreen/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/emerald/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/emerald/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/ruby/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/ruby/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/sapphire/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/sapphire/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/picked_rom.gb" />
+        <exclude domain="external" path="save/pokemon-love2d/personal_cache.zip" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="external" path="save/pokemon-love2d/red/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/red/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/blue/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/blue/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/yellow/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/yellow/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/gold/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/gold/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/silver/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/silver/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/crystal/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/crystal/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/firered/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/firered/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/leafgreen/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/leafgreen/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/emerald/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/emerald/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/ruby/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/ruby/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/sapphire/data/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/sapphire/assets/generated" />
+        <exclude domain="external" path="save/pokemon-love2d/picked_rom.gb" />
+        <exclude domain="external" path="save/pokemon-love2d/personal_cache.zip" />
+    </device-transfer>
+</data-extraction-rules>

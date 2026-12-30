@@ -80,6 +80,7 @@ public class WearGameActivity extends GameActivity {
         } catch (Exception e) {
             // the waiting screen falls back to the adb instructions
         }
+        com.wearports.firered.personal.PersonalCache.prepare(this);
         Intent intent = getIntent();
         if (intent == null || intent.getData() == null) {
             Intent boot = (intent != null) ? new Intent(intent) : new Intent(Intent.ACTION_MAIN);

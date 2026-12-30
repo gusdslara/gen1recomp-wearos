@@ -4,7 +4,7 @@ name: Release
 #
 # Trigger: push a tag vX.Y.Z (or run it by hand with an existing tag).
 #
-#   Wear OS watch APK + phone companion APK   (ubuntu, Gradle :wear/:companion)
+#   Wear OS watch, companion and phone APKs   (ubuntu, Gradle :wear/:companion/:phone)
 #   Windows x64 zip                           (ubuntu, LÖVE prebuilt fused)
 #   macOS zip (unsigned, not notarized)       (macos-latest)
 #   Linux x86_64 AppImage + Flatpak           (macos-latest / ubuntu)
@@ -191,7 +191,7 @@ jobs:
           retention-days: 7
 
   wear:
-    name: build Wear OS + phone companion APKs
+    name: build Wear OS, companion and phone APKs
     needs: version
     runs-on: ubuntu-latest
     outputs:
@@ -235,7 +235,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon :wear:assembleRelease :companion:assembleRelease \
+          ./gradlew --no-daemon :wear:assembleRelease :companion:assembleRelease :phone:assembleRelease \
             -PwearVersionName="${{ needs.version.outputs.version }}"
           v="${{ needs.version.outputs.version }}"
           mkdir -p "$GITHUB_WORKSPACE/dist/wear"
@@ -243,6 +243,8 @@ jobs:
             "$GITHUB_WORKSPACE/dist/wear/firered-wearos-${v}-watch.apk"
           cp companion/build/outputs/apk/release/companion-release.apk \
             "$GITHUB_WORKSPACE/dist/wear/firered-wearos-${v}-phone-companion.apk"
+          cp phone/build/outputs/apk/release/phone-release.apk \
+            "$GITHUB_WORKSPACE/dist/wear/gen1recomp-${v}-phone.apk"
       - name: Refuse ROM/save/generated data in the APKs
         run: bash scripts/ci/check_no_game_data.sh dist/wear/*.apk
       - uses: actions/upload-artifact@v7

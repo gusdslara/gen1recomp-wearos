@@ -1,0 +1,51 @@
+// Phone and tablet build: the same engine as :wear, with the launcher's file
+// picker and the on-screen touch controls instead of the watch's.
+//
+// Separate from :app, which is the upstream phone project (its own id, name and
+// updater): this one has our id, our release key and the gl-updater module.
+
+apply plugin: 'com.android.application'
+
+android {
+    namespace "com.gusdslara.gen1recomp"
+    ndkVersion '25.2.9519653'
+    compileSdk 36
+
+    defaultConfig {
+        // Not the watch's id: that one belongs to the companion on a phone.
+        applicationId "com.gusdslara.gen1recomp"
+        // Android 5, the lowest gl-updater takes
+        minSdk 21
+        targetSdk 36
+        versionCode 1
+        versionName "0.1.0-phone"   // release builds: -PwearVersionName (release-signing.gradle)
+        missingDimensionStrategy 'mode', 'embed'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    androidResources {
+        noCompress 'love'
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+apply from: '../release-signing.gradle'
+
+ext.gameLoveForWatch = false
+apply from: '../game-love.gradle'
+
+dependencies {
+    // Automatic updates and notices (apps.gustavolara.pro)
+    implementation project(':gl-updater')
+    implementation project(':love')
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+}

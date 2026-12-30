@@ -511,15 +511,9 @@ jobs:
           sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;25.2.9519653"
       - name: build watch + phone APKs (debug key)
         working-directory: mobile/android
-        run: ./gradlew --no-daemon :wear:assembleRelease :companion:assembleRelease
-      - name: the watch payload carries no ROM data
-        run: |
-          set -euo pipefail
-          apk=mobile/android/wear/build/outputs/apk/release/wear-release.apk
-          unzip -p "$apk" assets/game.love > "$RUNNER_TEMP/game.love"
-          if unzip -Z1 "$RUNNER_TEMP/game.love" | grep -Eiq '\.(gb|gbc|gba|sav)$|(^|/)(data|assets)/generated/'; then
-            echo "::error::game.love contains ROM-derived data"; exit 1
-          fi
+        run: ./gradlew --no-daemon :wear:assembleRelease :companion:assembleRelease :phone:assembleRelease
+      - name: the APKs carry no ROM data
+        run: bash scripts/ci/check_no_game_data.sh mobile/android/{wear,companion,phone}/build/outputs/apk/release/*.apk
       - name: upload APKs
         uses: actions/upload-artifact@v7
         with:
@@ -527,6 +521,7 @@ jobs:
           path: |
             mobile/android/wear/build/outputs/apk/release/*.apk
             mobile/android/companion/build/outputs/apk/release/*.apk
+            mobile/android/phone/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7
 

@@ -8,8 +8,8 @@
 A smartwatch port of **gen1recomp**, the native Lua / [LÖVE](https://love2d.org) re-creation of the
 Generation 1–3 Pokémon games. It plays **FireRed** (and the other games gen1recomp supports) on round Wear OS screens (Galaxy Watch 4 and newer,
 Pixel Watch, other Wear OS 3+ watches) with full-screen gesture controls, bezel/crown input, a
-round-screen renderer and an optional 3D voxel view. The same engine also builds for desktop, iOS and
-Linux handhelds.
+round-screen renderer and an optional 3D voxel view. The same engine also runs on Android phones and tablets,
+desktop, iOS and Linux handhelds.
 
 > **No ROM is included, and none is downloaded.** You need a dump of a cartridge you own (USA
 > versions): Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire or Emerald.
@@ -27,7 +27,8 @@ Grab the latest build from **[Releases](https://github.com/gusdslara/gen1recomp-
 | Device | Asset |
 | --- | --- |
 | Wear OS watch (Wear OS 3+, API 30+) | `firered-wearos-<version>-watch.apk` |
-| Android phone, optional ROM sender | `firered-wearos-<version>-phone-companion.apk` |
+| Android phone or tablet (Android 5+, API 21+) | `gen1recomp-<version>-phone.apk` |
+| Android phone, optional ROM sender for the watch | `firered-wearos-<version>-phone-companion.apk` |
 | Windows 10/11 x64 | `gen1recomp-<version>-windows-x64.zip` |
 | macOS 11+ | `gen1recomp-<version>-macos.zip` (not notarized) |
 | Linux x86_64 | `…-linux-x86_64.AppImage` or `…-linux.flatpak` |
@@ -36,7 +37,20 @@ Grab the latest build from **[Releases](https://github.com/gusdslara/gen1recomp-
 | Anbernic RG34XXSP / PortMaster handhelds | `…-rg34xxsp-stockos64-mod.zip`, `…-sbc-portmaster.zip` |
 | Anything with LÖVE 11.5 | `gen1recomp-<version>.love` |
 
+The Android APKs run on 32-bit (`armeabi-v7a`) and 64-bit (`arm64-v8a`) devices.
+
 Every release ships a `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt`).
+
+### Play on a phone or tablet
+
+Install `gen1recomp-<version>-phone.apk`, open it, tap **Choose a ROM** and pick your own `.gba`, `.gbc` or
+`.gb` file (a `.zip` with one inside also works). The app checks it by SHA-1, decodes it once into a private
+cache and opens the game. Neither the ROM you picked nor its data leaves the phone; the working copy is deleted
+when the import ends. Next time it opens straight into your most recent save.
+
+On-screen buttons appear on touch and hide with a gamepad. Hold **two fingers still** for the drawer (saves, new
+game, games, add a game). The phone game (`com.gusdslara.gen1recomp`) and the watch companion are separate apps
+and can be installed side by side.
 
 ### Install on the watch
 
@@ -134,19 +148,41 @@ for 7 seconds on launch.
 Every change to shared engine files is marked `WEAROS-PATCH`; nothing changes off the watch. Details:
 [mobile/android/wear/README.md](mobile/android/wear/README.md) (Portuguese).
 
+## Build with your own ROM on a computer
+
+Use this when importing on the device is too slow (a watch takes much longer than a computer) or you would rather
+not send the ROM to it. The computer imports the ROM and puts the result inside an APK of your own, which opens the
+game without asking for a file.
+
+1. Clone this repository and put your own ROM (`.gba`, `.gbc` or `.gb`, USA version) in its root folder.
+2. Run `./build-with-rom.sh` (`--target phone|watch`, `--abi arm64-v8a|armeabi-v7a` and `--rom FILE` narrow it down).
+3. Install the APK from `personal/`, or let the script do it: `./build-with-rom.sh --target watch --install SERIAL`
+   (serials: `adb devices`).
+
+Requirements: Linux or macOS, Python 3, JDK 17 or 21, Android SDK Platform 36, NDK 25.2.9519653 and LÖVE 11.5 (on
+Linux x86_64 the script downloads the official one into `personal/`). The script says what is missing.
+
+The personal APK contains data from your ROM: it is **for your own use, never publish it**
+(`scripts/ci/check_no_game_data.sh` refuses it). It has the same package name as the public one, does not update
+itself, and is signed with your debug key unless `WEAR_SIGNING_PROPERTIES` names another. Android will not install it
+over a public APK signed with a different key. On its first start it copies the game data to its folder, which shows
+the import screen for a moment.
+
 ## Build from source
 
 Requirements: JDK 17, Android SDK Platform 36, Build-Tools 36, NDK 25.2.9519653.
 
 ```sh
 cd mobile/android
-./gradlew :wear:assembleDebug :companion:assembleDebug
+./gradlew :wear:assembleDebug :companion:assembleDebug :phone:assembleDebug
 adb install -r wear/build/outputs/apk/debug/wear-debug.apk
 ```
 
 Release builds are signed by [`mobile/android/release-signing.gradle`](mobile/android/release-signing.gradle)
 with a key kept outside the repository (`-PwearSigningProperties=/path/release.properties`, or the
 `WEAR_KEYSTORE*` environment variables). Without a key they fall back to the debug key.
+The version of the Android apps is in `mobile/android/VERSION`. `:phone` is this fork's phone app; `:app` is the
+upstream one, kept as it is.
 
 APKs signed locally never pass through the release workflow's checks, so open them before they go
 anywhere (the script opens the `game.love` inside the APK and fails on any ROM, save or generated
@@ -154,14 +190,16 @@ cache file; the `:wear` build also runs `verifyGameLove` on its own `game.love`)
 
 ```sh
 scripts/ci/check_no_game_data.sh mobile/android/wear/build/outputs/apk/release/*.apk \
-  mobile/android/companion/build/outputs/apk/release/*.apk
+  mobile/android/companion/build/outputs/apk/release/*.apk \
+  mobile/android/phone/build/outputs/apk/release/*.apk
 ```
 
-Auto-update: the watch and companion APKs carry `mobile/android/gl-updater` (a copy of
+Auto-update: the watch, companion and phone APKs carry `mobile/android/gl-updater` (a copy of
 `apps-hub/android/gl-updater`), which, when the app opens and a newer release build is on `apps.gustavolara.pro`, asks before
 downloading it and installs it over the current one (same key, data kept). Desktop builds do not auto-update. Publish with
-`../apps-hub/publish.py android gen1recomp-wearos-wear <watch.apk> --channel wearos` and
-`../apps-hub/publish.py android gen1recomp-wearos-companion <companion.apk> --channel android`.
+`../apps-hub/publish.py android gen1recomp-wearos-wear <watch.apk> --channel wearos`,
+`../apps-hub/publish.py android gen1recomp-wearos-companion <companion.apk> --channel android` and
+`../apps-hub/publish.py android gen1recomp-phone <phone.apk> --channel android`.
 
 Desktop, iOS and handheld builds use the upstream scripts (`scripts/build.sh`, `scripts/build_ios.sh
 --unsigned`, `build-rg34xxsp.sh`, …). Pushing a `vX.Y.Z` tag runs

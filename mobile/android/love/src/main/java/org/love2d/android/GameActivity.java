@@ -1041,7 +1041,10 @@ public class GameActivity extends SDLActivity {
                     iconResId = context.getResources().getIdentifier("ic_launcher_foreground", "drawable", context.getPackageName());
                 }
 
+                // The launcher activity may be a subclass (:phone's PhoneGameActivity)
+                Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
                 Intent intent = new Intent(context, GameActivity.class);
+                if (launch != null && launch.getComponent() != null) intent.setComponent(launch.getComponent());
                 intent.setAction(Intent.ACTION_VIEW);
                 intent.putExtra("game", lower);
                 intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);

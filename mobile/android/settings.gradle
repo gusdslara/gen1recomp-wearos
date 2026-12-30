@@ -1,6 +1,7 @@
 include 'app'
 include 'love'
 include 'wear'
+include 'phone'
 include 'companion'
 // Atualização automática (cópia de apps-hub/android/gl-updater)
 include 'gl-updater'

@@ -8,9 +8,6 @@
 
 apply plugin: 'com.android.application'
 
-// gen1recomp/ (this file lives at gen1recomp/mobile/android/wear/)
-def repoRoot = file('../../..')
-
 android {
     namespace "com.wearports.firered"
     ndkVersion '25.2.9519653'
@@ -50,103 +47,9 @@ android {
 
 apply from: '../release-signing.gradle'
 
-// ----------------------------------------------------------------- game.love
-// Same payload as scripts/build_android.sh pack_game_love: the Lua engine,
-// data, art and the ROM-import manifests.  No ROM and no generated ROM data,
-// in ANY build type (debug included): the ROM and the language ROMs only
-// ever come from the player, through the watch's "send the ROM" screen
-// (Wi-Fi page, watch network, companion phone app) or adb push into the
-// app's external files folder.
-def extraDir = file('love-extra')
-// Community mods that ship pre-installed on the watch (every build type):
-// each folder in wear/bundled-mods/ lands in game.love as mods/<folder>/, where
-// the mod loader finds it next to anything installed in the save folder.  A
-// mod with no saved on/off choice loads enabled.  `-PwearNoMods` leaves them out.
-def bundledModsDir = file('bundled-mods')
-def packBundledMods = !project.hasProperty('wearNoMods')
-// Game text in the watch's language (src/core/WatchTranslate.lua).  The
-// translation recipes (addresses only, no text) ship in every build as
-// watchlang/recipe_*.json.  The text itself comes from that language's FireRed
-// ROM, which the player sends to the watch like the game ROM (it lands in the
-// save folder's idioma/).
-def translationToolDir = file('translation-tool')
-// ROM images and battery saves never go into game.love, whatever lies around
-// in the tree (a ROM dropped next to main.lua, a save copied for a test).
-// Gradle patterns are case-sensitive, hence both spellings.
-def romAndSaveExcludes = ['gb', 'gbc', 'gba', 'sgb', 'sav', 'srm'].collectMany { ext ->
-    ["**/*.${ext}".toString(), "**/*.${ext.toUpperCase()}".toString()]
-}
-def configureGameLove = { Zip z ->
-    z.archiveFileName.set('game.love')
-    z.preserveFileTimestamps = false
-    z.reproducibleFileOrder = true
-    z.from(repoRoot) {
-        include 'main.lua', 'conf.lua'
-        include 'src/**', 'data/**', 'assets/**'
-        include 'tools/save-editor/**', 'tools/rom_manifest*.json'
-        exclude '**/.DS_Store', '**/*.psd', '**/.git/**'
-        exclude 'data/generated/**', 'assets/generated/**'
-        // never a ROM or a save, whatever lies around in the tree
-        exclude romAndSaveExcludes
-    }
-    // marker read by src/core/Watch.lua
-    z.from(extraDir) {
-        include 'wearos.flag'
-    }
-    if (packBundledMods) {
-        z.from(bundledModsDir) {
-            exclude '**/.DS_Store', '**/.git/**', 'README.md'
-            exclude romAndSaveExcludes
-            exclude '**/data/generated/**', '**/assets/generated/**'
-            into 'mods'
-        }
-    }
-    z.from(translationToolDir) {
-        include 'recipe_*.json'
-        into 'watchlang'
-    }
-}
-
-// One game.love for every variant (no build type carries anything extra).
-// It is the module's only assets folder: wear/src/main/assets is NOT packaged,
-// because a game.love left there by an older pack script may carry ROMs.
-// (The previous androidComponents/addGeneratedSourceDirectory wiring never
-// ran the pack task, so APKs silently shipped that stale file instead.)
-def gameLoveDir = layout.buildDirectory.dir('generated/gamelove/assets')
-def packGameLove = tasks.register('packGameLove', Zip) {
-    configureGameLove(it)
-    destinationDirectory.set(gameLoveDir)
-}
-android.sourceSets.main.assets.srcDirs = [gameLoveDir.get().asFile]
-
-// Belt and braces for the excludes above: open the packed game.love and fail
-// the build if any entry is a ROM/save or a generated-cache path (the same
-// rule scripts/ci/check_no_game_data.sh applies to release artifacts).
-def verifyGameLove = tasks.register('verifyGameLove') {
-    dependsOn packGameLove
-    def loveFile = packGameLove.flatMap { it.archiveFile }
-    inputs.file(loveFile)
-    doLast {
-        def forbidden = []
-        def zip = new java.util.zip.ZipFile(loveFile.get().asFile)
-        try {
-            zip.entries().each { entry ->
-                def name = entry.name
-                if (name ==~ /(?i).*\.(gb|gbc|gba|sgb|sav|srm)$/ ||
-                        name ==~ /(?i)(.*\/)?(data|assets)\/generated(\/.*)?/) {
-                    forbidden << name
-                }
-            }
-        } finally {
-            zip.close()
-        }
-        if (!forbidden.isEmpty()) {
-            throw new GradleException(
-                "game.love carries ROM, save or ROM-derived data: ${forbidden.take(20)}")
-        }
-    }
-}
-tasks.named('preBuild') { dependsOn packGameLove, verifyGameLove }
+// game.love, and the cache of personal builds
+ext.gameLoveForWatch = true
+apply from: '../game-love.gradle'
 
 dependencies {
     // Atualização automática e avisos (apps.gustavolara.pro)
