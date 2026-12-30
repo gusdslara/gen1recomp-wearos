@@ -5,6 +5,9 @@
 [![License: GPL-3.0 + terms](https://img.shields.io/badge/license-GPLv3%20%2B%20additional%20terms-blue)](LICENSE.MD)
 ![Platforms](https://img.shields.io/badge/platforms-Wear%20OS%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20iOS%20%7C%20handhelds-informational)
 
+> **Not a recompilation, and not an emulator.** Despite the upstream name, the engine is a rewrite in Lua that
+> reads maps, scripts, graphics and sound from your ROM; no code of the cartridge is translated or run.
+
 A smartwatch port of **gen1recomp**, the native Lua / [LÖVE](https://love2d.org) re-creation of the
 Generation 1–3 Pokémon games. It plays **FireRed** (and the other games gen1recomp supports) on round Wear OS screens (Galaxy Watch 4 and newer,
 Pixel Watch, other Wear OS 3+ watches) with full-screen gesture controls, bezel/crown input, a
@@ -29,13 +32,10 @@ Grab the latest build from **[Releases](https://github.com/gusdslara/gen1recomp-
 | Wear OS watch (Wear OS 3+, API 30+) | `firered-wearos-<version>-watch.apk` |
 | Android phone or tablet (Android 5+, API 21+) | `firered-<version>-phone.apk` |
 | Android phone, optional ROM sender for the watch | `firered-wearos-<version>-phone-companion.apk` |
-| Windows 10/11 x64 | `gen1recomp-<version>-windows-x64.zip` |
-| macOS 11+ | `gen1recomp-<version>-macos.zip` (not notarized) |
-| Linux x86_64 | `…-linux-x86_64.AppImage` or `…-linux.flatpak` |
-| Linux arm64 | `…-linux-arm64.AppImage` |
-| iPhone / iPad (iOS 15+) | `…-ios-unsigned.ipa` (sideload, see below) |
-| Anbernic RG34XXSP / PortMaster handhelds | `…-rg34xxsp-stockos64-mod.zip`, `…-sbc-portmaster.zip` |
-| Anything with LÖVE 11.5 | `gen1recomp-<version>.love` |
+
+Releases carry the Android and Wear OS apps only. For Windows, macOS, Linux, iOS and Linux handhelds, use the
+builds of the upstream project, [gen1recomp](https://github.com/bryanthaboi/gen1recomp), or build from this
+repository.
 
 The Android APKs run on 32-bit (`armeabi-v7a`) and 64-bit (`arm64-v8a`) devices.
 
