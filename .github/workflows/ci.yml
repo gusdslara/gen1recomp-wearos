@@ -390,14 +390,17 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  desktop-builds:
-    name: macOS, Windows, and Linux x86_64 builds
+  # Homebrew has no ready packages for the Intel runner and compiles ImageMagick
+  # for longer than half an hour. The macOS build needs nothing from it; the
+  # other two do not need a Mac.
+  macos-build:
+    name: macOS build
     runs-on: macos-15-intel  # the arm64 queue times out and cancels the job
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: install desktop build tools
+      - name: install LÖVE
         run: |
-          brew install imagemagick squashfs
           love_zip="$RUNNER_TEMP/love-11.5-macos.zip"
           curl -fL --retry 2 --connect-timeout 15 \
             "https://github.com/love2d/love/releases/download/11.5/love-11.5-macos.zip" \
@@ -409,8 +412,8 @@ jobs:
           love_app="$(find "$love_root" -maxdepth 2 -type d -name 'love.app' -print -quit)"
           [ -d "$love_app" ] || { echo "LÖVE.app was not found"; exit 1; }
           echo "LOVE_APP=$love_app" >> "$GITHUB_ENV"
-      - name: build desktop packages
-        run: scripts/build.sh all --version 0.0.0 --no-notarize
+      - name: build macOS package
+        run: scripts/build.sh mac --version 0.0.0 --no-notarize
       - name: upload macOS artifact
         uses: actions/upload-artifact@v7
         with:
@@ -418,6 +421,28 @@ jobs:
           path: dist/mac/gen1recomp-macos.zip
           if-no-files-found: error
           retention-days: 7
+
+  desktop-builds:
+    name: Windows and Linux x86_64 builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: install desktop build tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q imagemagick squashfs-tools
+          if ! command -v magick >/dev/null 2>&1; then
+            mkdir -p "$RUNNER_TEMP/bin"
+            printf '#!/bin/sh\nexec convert "$@"\n' > "$RUNNER_TEMP/bin/magick"
+            chmod +x "$RUNNER_TEMP/bin/magick"
+            echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          fi
+          pipx install pe_tools
+      - name: build Windows and Linux packages
+        run: |
+          scripts/build.sh win --version 0.0.0
+          scripts/build.sh linux --version 0.0.0
       - name: upload Windows artifact
         uses: actions/upload-artifact@v7
         with:
