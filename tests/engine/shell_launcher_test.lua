@@ -121,6 +121,23 @@ do
   G.printf, Ui.progressRing, Theme.font = realPrintf, realRing, realFont
 end
 
+-- the phone app shows its public name, not the upstream project's (LICENSE.MD term 3)
+do
+  local realOS, Watch = love.system.getOS, require("src.core.Watch")
+  local realActive = Watch.active
+  local function brand(os, watch)
+    love.system.getOS, Watch.active = function() return os end, function() return watch end
+    package.loaded["src.shell.Text"] = nil
+    local t = require("src.shell.Text")
+    check(t.CREDIT_FULL == Text.CREDIT_FULL, "the credit does not change with the name")
+    return t.BRAND
+  end
+  eq(brand("Android", false), "Pokémon FireRed", "phone app name")
+  eq(brand("Android", true), "gen1recomp", "watch unchanged")
+  eq(brand("Linux", false), "gen1recomp", "desktop unchanged")
+  love.system.getOS, Watch.active, package.loaded["src.shell.Text"] = realOS, realActive, Text
+end
+
 -- no file of the upstream launcher is required anywhere in the shell
 for _, f in ipairs({ "Shell", "Screens", "Ui", "Library", "Overlay", "WatchInbox", "Theme", "Text" }) do
   local src = assert(io.open("src/shell/" .. f .. ".lua")):read("*a")

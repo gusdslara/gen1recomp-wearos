@@ -27,7 +27,7 @@ Grab the latest build from **[Releases](https://github.com/gusdslara/gen1recomp-
 | Device | Asset |
 | --- | --- |
 | Wear OS watch (Wear OS 3+, API 30+) | `firered-wearos-<version>-watch.apk` |
-| Android phone or tablet (Android 5+, API 21+) | `gen1recomp-<version>-phone.apk` |
+| Android phone or tablet (Android 5+, API 21+) | `firered-<version>-phone.apk` |
 | Android phone, optional ROM sender for the watch | `firered-wearos-<version>-phone-companion.apk` |
 | Windows 10/11 x64 | `gen1recomp-<version>-windows-x64.zip` |
 | macOS 11+ | `gen1recomp-<version>-macos.zip` (not notarized) |
@@ -43,13 +43,13 @@ Every release ships a `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt`).
 
 ### Play on a phone or tablet
 
-Install `gen1recomp-<version>-phone.apk`, open it, tap **Choose a ROM** and pick your own `.gba`, `.gbc` or
+Install `firered-<version>-phone.apk`, open it, tap **Choose a ROM** and pick your own `.gba`, `.gbc` or
 `.gb` file (a `.zip` with one inside also works). The app checks it by SHA-1, decodes it once into a private
 cache and opens the game. Neither the ROM you picked nor its data leaves the phone; the working copy is deleted
 when the import ends. Next time it opens straight into your most recent save.
 
 On-screen buttons appear on touch and hide with a gamepad. Hold **two fingers still** for the drawer (saves, new
-game, games, add a game). The phone game (`com.gusdslara.gen1recomp`) and the watch companion are separate apps
+game, games, add a game). The phone game (`com.gusdslara.firered`) and the watch companion are separate apps
 and can be installed side by side.
 
 ### Install on the watch
@@ -199,7 +199,7 @@ Auto-update: the watch, companion and phone APKs carry `mobile/android/gl-update
 downloading it and installs it over the current one (same key, data kept). Desktop builds do not auto-update. Publish with
 `../apps-hub/publish.py android gen1recomp-wearos-wear <watch.apk> --channel wearos`,
 `../apps-hub/publish.py android gen1recomp-wearos-companion <companion.apk> --channel android` and
-`../apps-hub/publish.py android gen1recomp-phone <phone.apk> --channel android`.
+`../apps-hub/publish.py android firered-phone <phone.apk> --channel android`.
 
 Desktop, iOS and handheld builds use the upstream scripts (`scripts/build.sh`, `scripts/build_ios.sh
 --unsigned`, `build-rg34xxsp.sh`, …). Pushing a `vX.Y.Z` tag runs

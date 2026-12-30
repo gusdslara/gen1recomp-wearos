@@ -53,7 +53,7 @@ LUA
     GEN1_TEST_IMPORT="$TMP/import" GEN1_TEST_VERSIONS="$repo/src/core/GameVersion.lua" \
         "$ROOT/build-with-rom.sh" --rom "$TMP/good.gb" --abi arm64-v8a || bad "personal build"
     for k in phone watch; do
-        apk="$(ls "$ROOT"/personal/gen1recomp-*-"$k"-arm64-v8a-personal.apk)"
+        apk="$(ls "$ROOT"/personal/firered-*-"$k"-arm64-v8a-personal.apk)"
         expect "check refuses the personal $k APK" "personal build (build-with-rom.sh)" bash "$ROOT/scripts/ci/check_no_game_data.sh" "$apk"
         listing="$(unzip -l "$apk")"
         grep -q 'assets/personal_cache.zip' <<<"$listing" && ok "$k: cache inside" || bad "$k: cache missing"

@@ -1,4 +1,4 @@
-package com.gusdslara.gen1recomp;
+package com.gusdslara.firered;
 
 import android.os.Bundle;
 

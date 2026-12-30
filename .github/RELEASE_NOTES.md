@@ -8,7 +8,7 @@
 | Device | File | Notes |
 | --- | --- | --- |
 | **Wear OS watch** (Wear OS 3+, Galaxy Watch 4+, Pixel Watch) | `firered-wearos-{{VERSION}}-watch.apk` | Install with `adb install` or a sideload app such as Bugjaeger / Wear Installer. |
-| **Android phone or tablet** (Android 5+) | `gen1recomp-{{VERSION}}-phone.apk` | The game on the phone: pick your ROM in the app. Separate from the companion below. |
+| **Android phone or tablet** (Android 5+) | `firered-{{VERSION}}-phone.apk` | The game on the phone: pick your ROM in the app. Separate from the companion below. |
 | **Android phone** (optional) | `firered-wearos-{{VERSION}}-phone-companion.apk` | Sends your ROM to the watch over Wi-Fi or Bluetooth. Install only alongside the watch APK from the same release. |
 | Windows 10/11 x64 | `gen1recomp-{{VERSION}}-windows-x64.zip` | Unzip and run `gen1recomp.exe`. The binary is unsigned, so SmartScreen may warn: *More info → Run anyway*. |
 | macOS 11+ (Apple Silicon / Intel) | `gen1recomp-{{VERSION}}-macos.zip` | Not notarized: right-click the app → *Open* the first time, or run `xattr -dr com.apple.quarantine gen1recomp.app`. |

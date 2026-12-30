@@ -38,6 +38,8 @@ def configureGameLove = { Zip z ->
         include 'tools/save-editor/**', 'tools/rom_manifest*.json'
         exclude '**/.DS_Store', '**/*.psd', '**/.git/**'
         exclude 'data/generated/**', 'assets/generated/**'
+        // the upstream project's logos: not licensed (LICENSE.MD term 3) and not used here
+        if (!forWatch) exclude 'assets/logo/**'
         // never a ROM or a save, whatever lies around in the tree
         exclude romAndSaveExcludes
     }

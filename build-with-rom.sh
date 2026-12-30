@@ -191,7 +191,7 @@ echo "Personal build with data from the owner's own ROM. Do not share or publish
 VERSION="$(tr -d '[:space:]' <"$ANDROID/VERSION")"
 suffix=""; abis=arm64-v8a,armeabi-v7a
 if [[ "$ABI" != all ]]; then suffix="-$ABI"; abis="$ABI"; fi
-apk_path() { echo "$OUT/gen1recomp-$VERSION-$1$suffix-personal.apk"; }
+apk_path() { echo "$OUT/firered-$VERSION-$1$suffix-personal.apk"; }
 
 tasks=(); modules=()
 if [[ "$TARGET" != watch ]]; then tasks+=(:phone:assembleRelease); modules+=(phone); fi

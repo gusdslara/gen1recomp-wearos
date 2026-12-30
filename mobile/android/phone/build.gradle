@@ -7,13 +7,13 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "com.gusdslara.gen1recomp"
+    namespace "com.gusdslara.firered"
     ndkVersion '25.2.9519653'
     compileSdk 36
 
     defaultConfig {
         // Not the watch's id: that one belongs to the companion on a phone.
-        applicationId "com.gusdslara.gen1recomp"
+        applicationId "com.gusdslara.firered"
         // Android 5, the lowest gl-updater takes
         minSdk 21
         targetSdk 36

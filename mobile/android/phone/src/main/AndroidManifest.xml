@@ -20,7 +20,7 @@
       android:label="@string/app_name">
 
     <activity
-        android:name="com.gusdslara.gen1recomp.PhoneGameActivity"
+        android:name="com.gusdslara.firered.PhoneGameActivity"
         android:exported="true"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode"
         android:launchMode="singleTask"
@@ -53,7 +53,7 @@
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
 
     <!-- Automatic updates and notices (gl-updater, apps.gustavolara.pro); off in personal builds -->
-    <meta-data android:name="pro.gustavolara.apps.APP_ID" android:value="gen1recomp-phone" />
+    <meta-data android:name="pro.gustavolara.apps.APP_ID" android:value="firered-phone" />
     <meta-data android:name="pro.gustavolara.apps.ENABLED" android:value="${updaterEnabled}" />
   </application>
 </manifest>

@@ -4,7 +4,12 @@
 
 local Text = {}
 
+-- The phone app goes by its public name: LICENSE.MD term 3 does not license the
+-- project's own name.  The credit below stays on every build.
 Text.BRAND = "gen1recomp"
+if require("src.core.Orientation").isAndroid() and not require("src.core.Watch").active() then
+  Text.BRAND = "Pokémon FireRed"
+end
 Text.CREDIT = "Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC"
 Text.CREDIT_URL = "https://github.com/bryanthaboi/gen1recomp"
 Text.CREDIT_FULL = Text.CREDIT .. " (" .. Text.CREDIT_URL .. ")"
