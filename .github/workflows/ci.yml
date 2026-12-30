@@ -392,7 +392,7 @@ jobs:
 
   desktop-builds:
     name: macOS, Windows, and Linux x86_64 builds
-    runs-on: macos-latest
+    runs-on: macos-15-intel  # the arm64 queue times out and cancels the job
     steps:
       - uses: actions/checkout@v7
       - name: install desktop build tools
