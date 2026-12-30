@@ -77,7 +77,9 @@ function Shell.new(onBoot, opts)
   self:_go("splash", nil, true)
   -- a mobile picker copy / USB drop / adb push waiting in the save folder,
   -- or a ROM dropped into a handheld's lovegame/ folder
-  if mobile() or self.job.dropFolder then
+  if mobile() and self.job:importPersonal() then
+    self:_go("importing", nil, true)
+  elseif mobile() or self.job.dropFolder then
     local ready = {}
     for _, g in ipairs(Library.readyGames()) do ready[g.id] = true end
     if self.job:importPending(ready) then self:_go("importing", nil, true) end
@@ -264,6 +266,10 @@ end
 
 local function quote(s) return (s:gsub("'", "")) end
 
+-- written by the Android picker when it brought no file ("cancelled:<name>"
+-- when the player closed it, the name alone when the copy failed)
+local PICK_FLAG = "pick_error.flag"
+
 -- the Windows picker's throwaway copy (see pickerCommands)
 local PICK_COPY_NAME = "gen1recomp_rom_pick.bin"
 
@@ -297,6 +303,7 @@ function Shell:pick()
   self.notice = nil
   if mobile() then
     local fn = love.system.pickFile
+    love.filesystem.remove(PICK_FLAG)
     if fn and fn("rom") then
       self._mobilePick = now()
     else
@@ -341,9 +348,29 @@ end
 -- The mobile picker copied the pick into the save folder.
 function Shell:_pumpMobilePick()
   if not self._mobilePick then return end
+  local flag = love.filesystem.read(PICK_FLAG)
+  if flag then
+    love.filesystem.remove(PICK_FLAG)
+    self._mobilePick = nil
+    if not flag:find("^cancelled:") then
+      self.notice = T("pickFailed")
+      self.list:setItems(self:_build(), true)
+    end
+    return
+  end
   local ready = {}
   for _, g in ipairs(Library.readyGames()) do ready[g.id] = true end
-  if self.job:importPending(ready) then
+  local picked = self.job:importPicked(ready)
+  if picked == "error" then
+    self._mobilePick = nil
+    self:_go("error", nil, true)
+  elseif picked == "working" then
+    self._mobilePick = nil
+  elseif picked then
+    -- already imported: just open it
+    self._mobilePick = nil
+    self:boot(picked)
+  elseif self.job:importPending(ready) then
     self._mobilePick = nil
   elseif now() - self._mobilePick > 120 then
     self._mobilePick = nil

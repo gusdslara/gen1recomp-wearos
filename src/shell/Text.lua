@@ -8,7 +8,7 @@ Text.BRAND = "gen1recomp"
 Text.CREDIT = "Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC"
 Text.CREDIT_URL = "https://github.com/bryanthaboi/gen1recomp"
 Text.CREDIT_FULL = Text.CREDIT .. " (" .. Text.CREDIT_URL .. ")"
-Text.PORT = "Wear OS port and launcher: gusdslara"
+Text.PORT = "Wear OS and phone port, launcher: gusdslara"
 
 local T = {
   games = { pt = "Jogos", es = "Juegos", en = "Games", fr = "Jeux", de = "Spiele", it = "Giochi", ru = "Игры" },
@@ -124,6 +124,10 @@ local T = {
   pickerMissing = { pt = "Não há seletor de arquivos aqui.", es = "No hay selector de archivos aquí.",
     en = "There is no file picker here.", fr = "Pas de sélecteur de fichiers ici.",
     de = "Hier gibt es keine Dateiauswahl.", it = "Nessun selettore di file qui.", ru = "Здесь нет выбора файлов." },
+  pickFailed = { pt = "Não deu para ler esse arquivo. Tente de novo.", es = "No se pudo leer ese archivo. Inténtalo de nuevo.",
+    en = "Could not read that file. Try again.", fr = "Impossible de lire ce fichier. Réessayez.",
+    de = "Die Datei konnte nicht gelesen werden. Versuch es erneut.", it = "Impossibile leggere il file. Riprova.",
+    ru = "Не удалось прочитать файл. Попробуйте ещё раз." },
   noRomInFolder = { pt = "Nenhuma ROM nova na pasta do jogo.", es = "No hay ninguna ROM nueva en la carpeta del juego.",
     en = "No new ROM in the game folder.", fr = "Aucune nouvelle ROM dans le dossier du jeu.",
     de = "Keine neue ROM im Spielordner.", it = "Nessuna nuova ROM nella cartella del gioco.",

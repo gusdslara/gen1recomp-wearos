@@ -594,4 +594,62 @@ function RomImport:importPending(ready)
   return true
 end
 
+-- WEAROS-PATCH: the save-folder copy a mobile picker made of the file the
+-- player chose.  Unlike importPending, which skips files it does not know (a
+-- copy may still be running), a chosen file always gets an answer: it imports,
+-- or it is refused with the reason.  Returns the version when that game is
+-- already imported, "working" / "error" otherwise, nil when there is no file.
+RomImport.PICKED_NAME = "picked_rom.gb"
+RomImport.MAX_PICK_BYTES = 32 * 1024 * 1024
+function RomImport:importPicked(ready)
+  if self.workState == "working" then return "working" end
+  local name = RomImport.PICKED_NAME
+  local info = love.filesystem.getInfo(name, "file")
+  if not info then return nil end
+  if (info.size or 0) > RomImport.MAX_PICK_BYTES then
+    removeRootRom(name)
+    self:setError(("That file has %.0f MiB; a Game Boy or Game Boy Advance ROM has at most 16 MiB.")
+      :format(info.size / 1024 / 1024))
+    return "error"
+  end
+  local data = love.filesystem.read(name)
+  local version = type(data) == "string" and isAcceptedRomSize(#data) and versionForSha1(sha1(data))
+  if version and ready and ready[version] then
+    removeRootRom(name)
+    return version
+  end
+  self:startData(data, name, { consume = name })
+  return self.workState
+end
+
+-- WEAROS-PATCH: a personal build brings its game cache along (PersonalCache).
+-- Returns true while it is being put in place.
+function RomImport:importPersonal()
+  if self.workState == "working" then return false end
+  local PersonalCache = require("src.import.PersonalCache")
+  local version, romSha1 = PersonalCache.open()
+  if not version then return false end
+  if RomImport.isReady(version) then
+    PersonalCache.finish()
+    return false
+  end
+  local info = GameVersion.info(version)
+  self.romSha1 = romSha1
+  self.importing = version
+  self.workState = "working"
+  self.status = info.displayName
+  self.detail = info.displayName
+  self.progress = 0
+  self.worker = coroutine.create(function()
+    coroutine.yield()
+    PersonalCache.copy(version, function(done, total)
+      self.progress = done / total
+      coroutine.yield()
+    end)
+    self:_completeImport(version, info.cachePrefix, info.displayName)
+    PersonalCache.finish()
+  end)
+  return true
+end
+
 return RomImport

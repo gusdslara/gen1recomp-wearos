@@ -11,6 +11,12 @@ assets/generated/
 # Never committed and never redistributed; re-import from the launcher.
 asset_packs/
 
+# Your own ROM in the repo root, and what build-with-rom.sh makes from it
+/*.gb
+/*.gbc
+/*.gba
+/personal/
+
 # LÖVE packages & archives
 *.love
 *.zip

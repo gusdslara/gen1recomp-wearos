@@ -232,6 +232,8 @@ run_tier "T0 URI launch arguments" "$LUA" tests/engine/launch_uri_args_test.lua
 run_tier "T0 no game dialogue in data/scripts, src, fixtures (BYOR)" "$LUA" tests/no_game_text_test.lua
 run_tier "T0 fixture text is placeholders, current with src" python3 tools/gen_fixture_text.py --check
 run_tier "T0 release payload ROM/save guard self-test" bash scripts/ci/check_no_game_data.sh --self-test
+run_tier "T0 phone ROM picker + personal cache" "$LUA" tests/phone_import_test.lua
+run_tier "T0 build-with-rom.sh refusals" bash scripts/test_personal_build.sh
 run_tier "T1/T2 engine invariants + parity gates" "$LUA" tests/run_engine.lua
 # Gen 2 / Crystal: ROM-free (own fixtures, or a self-skip on a missing cache),
 # so it runs here rather than behind the Red content gate below.

@@ -15,6 +15,9 @@
 #     whatever its name (header checksum + fixed bytes; no Nintendo data is
 #     embedded here, the checksums are computed)
 #
+#   * the marker of a personal build (build-with-rom.sh), which has the owner's
+#     ROM data inside
+#
 # Containers opened: zip/apk/aab/ipa/love/jar/xapk, fused exe (zip appended
 # to a PE), tar(.gz/.xz/.bz2), AppImage (squashfs found by magic, listed and
 # extracted with unsquashfs; `--appimage-extract` is not used because an
@@ -42,6 +45,7 @@ import io, os, re, shutil, struct, subprocess, sys, tarfile, tempfile, zipfile
 
 BAD_NAME = re.compile(r"\.(gb|gbc|gba|sgb|sav|srm)$", re.I)
 BAD_PATH = re.compile(r"(^|/)(data|assets)/generated(/|$)", re.I)
+PERSONAL = re.compile(r"(^|/)(PERSONAL_BUILD_DO_NOT_SHARE\.txt|personal_cache\.(zip|id))$", re.I)
 NESTED = re.compile(r"\.(zip|apk|aab|ipa|love|jar|xapk|exe|appimage|flatpak|tar|tgz|gz|xz|bz2)$", re.I)
 MAX_DEPTH = 8
 
@@ -89,6 +93,8 @@ def check_name(where, name):
         report(where, "ROM/save file name")
     if BAD_PATH.search(n):
         report(where, "generated cache path (ROM-derived data)")
+    if PERSONAL.search(n):
+        report(where, "personal build (build-with-rom.sh), never publish")
 
 
 def check_bytes(where, data):
@@ -287,6 +293,7 @@ def self_test():
             "cache.zip": ({"game/game.love": cache_love.getvalue()}, True),
             "fused.zip": ({"gen1recomp.exe": b"MZ" + b"\0" * 64 + dirty_love.getvalue()}, True),
             "renamed.ipa": ({"Payload/a.app/game.love": disguised.getvalue()}, True),
+            "personal.apk": ({"assets/PERSONAL_BUILD_DO_NOT_SHARE.txt": b"x"}, True),
             "save.zip": ({"saves/red.sav": b"x"}, True),
         }
         for name, (members, expect_bad) in cases.items():
