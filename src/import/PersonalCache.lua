@@ -6,7 +6,7 @@
 -- personal_cache.zip and this module moves its files to where an import would
 -- have written them, marker last.  Public builds never carry such a file.
 --
--- The zip holds `info` ("<version>\n<rom sha1>\n") and `cache/`, the exact
+-- The zip holds `info` (two lines: version and ROM SHA-1) and `cache/`, the exact
 -- contents of the version's cache folder (data/generated, assets/generated).
 
 local CacheContract = require("src.import.CacheContract")
@@ -19,7 +19,7 @@ PersonalCache.DONE = "personal_cache.done"
 local MOUNT = "personal_cache_mount"
 
 local function parseInfo(text)
-  local version, sha1 = tostring(text or ""):match("^(%w+)\n(%x+)\n")
+  local version, sha1 = tostring(text or ""):match("^(%w+)%s+(%x+)%s*$")
   if version and GameVersion.acceptsSha1(version, sha1) then return version, sha1 end
   return nil
 end
