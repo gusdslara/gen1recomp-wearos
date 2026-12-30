@@ -456,7 +456,11 @@ function Shell:_drawImporting(L)
   Ui.setColor(G, C.muted)
   G.printf(T("firstTime"), math.floor(cx - w / 2), math.floor(cy + r * 0.30 + fs:getHeight() * 1.3), w, "center")
   if not L.round then
-    G.printf(Text.CREDIT_FULL, math.floor(L.cx - 210 * dp), math.floor(L.y + L.h - 40 * dp), 420 * dp, "center")
+    -- a phone is narrower than 420 dp: wrap inside the screen, grow upwards
+    local cw = math.min(L.w - 32 * dp, 420 * dp)
+    local _, lines = fs:getWrap(Text.CREDIT_FULL, cw)
+    G.printf(Text.CREDIT_FULL, math.floor(L.cx - cw / 2),
+      math.floor(L.y + L.h - 8 * dp - math.max(2, #lines) * fs:getHeight()), cw, "center")
   end
 end
 

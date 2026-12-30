@@ -99,6 +99,28 @@ box.done = true
 WatchInbox.syncHotspot({ hotspot = "on", hsfails = "0" }, 4)
 check(box.hotspot == false, "nothing adopted once the screen was left")
 
+-- the import screen's credit (LICENSE.MD term 1) stays inside a phone screen
+do
+  local Shell, Theme = require("src.shell.Shell"), require("src.shell.Theme")
+  local Ui = require("src.shell.Ui")
+  local G, realPrintf, realRing = love.graphics, love.graphics.printf, Ui.progressRing
+  local box
+  local realFont, f = Theme.font, setmetatable({ getWrap = function() return 0, { "", "", "" } end },
+    { __index = Theme.font(Theme.type.caption, false) })
+  Theme.font = function() return f end
+  Ui.progressRing = function(L) return L.cx, L.cy, L.w * 0.22 end
+  G.printf = function(text, x, y, w) if text == Text.CREDIT_FULL then box = { x = x, y = y, w = w } end end
+  for _, wdp in ipairs({ 320, 360, 411, 800 }) do
+    box = nil
+    local w, h = wdp * Theme.dp, 700 * Theme.dp
+    Shell._drawImporting({ job = { progress = 0.5, status = "x", importing = "red" } },
+      { x = 0, y = 0, w = w, h = h, cx = w / 2, cy = h / 2, round = false })
+    check(box and box.x >= 0 and box.x + box.w <= w and box.y < h,
+      "the credit fits a " .. wdp .. " dp wide import screen")
+  end
+  G.printf, Ui.progressRing, Theme.font = realPrintf, realRing, realFont
+end
+
 -- no file of the upstream launcher is required anywhere in the shell
 for _, f in ipairs({ "Shell", "Screens", "Ui", "Library", "Overlay", "WatchInbox", "Theme", "Text" }) do
   local src = assert(io.open("src/shell/" .. f .. ".lua")):read("*a")
