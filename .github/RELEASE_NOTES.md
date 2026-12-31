@@ -23,11 +23,10 @@ Switch / PS4 homebrew packages are attached only when their experimental build s
 
 Verify downloads with `sha256sum -c SHA256SUMS.txt`.
 
-## New in 1.0.5
+## New in 1.0.6
 
-- **Phone and tablet app.** Choose your ROM with the system file picker; the app checks it, imports it once and opens the game, with on-screen buttons or a gamepad. Runs on 32-bit and 64-bit devices.
-- **A picked file always gets an answer.** Choosing a file that is not a supported ROM now says why; before, a phone showed nothing.
-- **`./build-with-rom.sh`.** Put your ROM in the root of the repository and it does the import on the computer and builds an APK for your own use, for the phone or the watch. Never publish that APK: it has data from your ROM inside.
+- **New update window.** It has its own look, the same on the watch and the phone. The guide to allow installs only shows up while the permission is missing, and it now also explains how to get past the Play Protect warning.
+- The game is the same as in 1.0.5. The apps install over it and keep your ROM and saves.
 
 ## Upgrading the watch app
 
