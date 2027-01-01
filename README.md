@@ -3,21 +3,30 @@
 [![Release](https://img.shields.io/github/v/release/gusdslara/gen1recomp-wearos?display_name=tag&sort=semver)](https://github.com/gusdslara/gen1recomp-wearos/releases/latest)
 [![CI](https://github.com/gusdslara/gen1recomp-wearos/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/gusdslara/gen1recomp-wearos/actions/workflows/ci.yml)
 [![License: GPL-3.0 + terms](https://img.shields.io/badge/license-GPLv3%20%2B%20additional%20terms-blue)](LICENSE.MD)
-![Platforms](https://img.shields.io/badge/platforms-Wear%20OS%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20iOS%20%7C%20handhelds-informational)
+![Platforms](https://img.shields.io/badge/releases-Wear%20OS%20%7C%20Android-informational)
+
+**This is an unofficial fork. Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC
+(https://github.com/bryanthaboi/gen1recomp).** The engine and the game work are theirs: for those, and for desktop,
+iOS and handheld builds, go to the original. Our version adds:
+
+- a **Wear OS front end**: a renderer for round screens, full-screen gestures, bezel and crown input;
+- **ROM transfer to the watch** by QR code, by the watch's own network, or from a phone companion app;
+- **our own launcher**, for the watch and for a separate Android phone app;
+- a script to [prepare your ROM on a computer](#build-with-your-own-rom-on-a-computer) for slow devices.
+
+> **Bring your own ROM.** We do not host, include, send or link to ROMs. You need a dump of a cartridge you own (USA
+> versions): Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire or Emerald.
+> FireRed (USA) v1.0 is SHA-1 `41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc`; FireRed also has watch
+> translations (PT-BR, ES, FR, IT) from a translated ROM.
 
 > **Not a recompilation, and not an emulator.** Despite the upstream name, the engine is a rewrite in Lua that
 > reads maps, scripts, graphics and sound from your ROM; no code of the cartridge is translated or run.
 
-A smartwatch port of **gen1recomp**, the native Lua / [LÖVE](https://love2d.org) re-creation of the
+A smartwatch port of the native Lua / [LÖVE](https://love2d.org) re-creation of the
 Generation 1–3 Pokémon games. It plays **FireRed** (and the other games gen1recomp supports) on round Wear OS screens (Galaxy Watch 4 and newer,
 Pixel Watch, other Wear OS 3+ watches) with full-screen gesture controls, bezel/crown input, a
-round-screen renderer and an optional 3D voxel view. The same engine also runs on Android phones and tablets,
-desktop, iOS and Linux handhelds.
-
-> **No ROM is included, and none is downloaded.** You need a dump of a cartridge you own (USA
-> versions): Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire or Emerald.
-> FireRed (USA) v1.0 is SHA-1 `41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc`; FireRed also has watch
-> translations (PT-BR, ES, FR, IT) from a translated ROM.
+round-screen renderer and an optional 3D voxel view. It also runs on Android phones and tablets, and the
+source still builds for desktop, iOS and Linux handhelds.
 
 <p align="center">
   <img src="docs/images/watch_firered_controls_demo.png" alt="FireRed running on a round Wear OS watch, with the on-rim button indicators and the 3D voxel view" width="800">
@@ -102,13 +111,13 @@ another game later, open the drawer (two fingers held still) and choose *Add a g
 
 ### iOS (unsigned .ipa)
 
-The `.ipa` is built on GitHub Actions with code signing disabled. Install it with a tool that signs
+Current releases do not carry an `.ipa`; the release workflow can build one, with code signing disabled. Install it with a tool that signs
 it for you: [AltStore](https://altstore.io), [Sideloadly](https://sideloadly.io) (free Apple ID,
 re-sign every 7 days) or TrollStore on supported iOS versions. See [docs/ios-install.md](docs/ios-install.md).
 
 ### Desktop and handhelds
 
-Unzip and run (`gen1recomp.exe`, `gen1recomp.app`, or `chmod +x` the AppImage). The launcher asks
+Current releases do not carry these either; get them from the upstream project or build them. Unzip and run (`gen1recomp.exe`, `gen1recomp.app`, or `chmod +x` the AppImage). The launcher asks
 for a ROM (*Choose a ROM*, or drop the file on the window); handheld instructions are in
 [docs/anbernic-rg34xxsp.md](docs/anbernic-rg34xxsp.md) and [docs/linux-arm-sbc.md](docs/linux-arm-sbc.md).
 
@@ -203,12 +212,15 @@ downloading it and installs it over the current one (same key, data kept). Deskt
 
 Desktop, iOS and handheld builds use the upstream scripts (`scripts/build.sh`, `scripts/build_ios.sh
 --unsigned`, `build-rg34xxsp.sh`, …). Pushing a `vX.Y.Z` tag runs
-[`.github/workflows/release.yml`](.github/workflows/release.yml), which builds every platform on GitHub
-Actions and publishes the release with `SHA256SUMS.txt`.
+[`.github/workflows/release.yml`](.github/workflows/release.yml), which tries to build every platform on GitHub
+Actions. It has not completed for the recent versions, so the Android and Wear OS APKs are attached by hand with
+`SHA256SUMS.txt`.
 
 ## Known limitations
 
 - FireRed support in gen1recomp is still **beta** upstream.
+- ROM transfer was tested on a Wear OS emulator. A full play session of the current release on a physical watch or
+  phone is not on record yet; please report problems with the device model.
 - A 3:2 screen never fits a circle entirely: UI-only screens are inscribed with a blurred border.
 - The battle transition effect was designed for a full rectangle and may look slightly off.
 - The 3D view drains the battery faster than 2D.
